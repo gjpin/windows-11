@@ -1,3 +1,67 @@
+<#
+.SYNOPSIS
+Inbound allow rules, stored in the local Group Policy object.
+
+.DESCRIPTION
+policies\machine.txt blocks inbound traffic by default and ignores firewall rules in the local
+store (AllowLocalPolicyMerge=0), so every inbound exception has to live in the local GPO
+(-PolicyStore <computer name>). Running the script again replaces the inbound rules it created:
+the new rules are created first and the previous ones removed last, so a failure halfway never
+leaves the PC without its allow rules (at worst some rules exist twice until the next run).
+scripts\enforce.ps1 runs it after every policy import, as SYSTEM, with the user's profile path.
+
+.EXAMPLE
+.\firewall-rules-inbound.ps1
+#>
+[CmdletBinding()]
+param(
+    # Profile of the user whose apps live under %USERPROFILE% (enforce.ps1 runs as SYSTEM)
+    [string]$UserProfile = $env:USERPROFILE,
+    # Skip gpupdate (the caller refreshes policy itself)
+    [switch]$NoRefresh
+)
+
+# Inbound rules created by a previous run (outbound rules are left alone); removed at the end
+$ruleGroups = @("Core Networking (repo)", "User Applications")
+$previousRules = @(Get-NetFirewallRule -PolicyStore "$env:COMPUTERNAME" -Direction Inbound -ErrorAction SilentlyContinue |
+    Where-Object { $ruleGroups -contains $_.Group } | ForEach-Object { $_.Name })
+
+# Core networking
+# Windows' own "Core Networking" rules live in the local store, which machine.txt ignores
+# (AllowLocalPolicyMerge=0). These are the inbound ones IPv6 and DHCP need, copied from them.
+New-NetFirewallRule -DisplayName "Core Networking - ICMPv6 errors and Neighbor Discovery" -Group "Core Networking (repo)" `
+    -Protocol ICMPv6 -IcmpType 1, 2, 3, 4, 135, 136 `
+    -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
+
+New-NetFirewallRule -DisplayName "Core Networking - Router Advertisement (ICMPv6)" -Group "Core Networking (repo)" `
+    -Protocol ICMPv6 -IcmpType 134 -RemoteAddress "fe80::/64" `
+    -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
+
+New-NetFirewallRule -DisplayName "Core Networking - Multicast Listener Discovery (ICMPv6)" -Group "Core Networking (repo)" `
+    -Protocol ICMPv6 -IcmpType 130, 131, 132, 143 -RemoteAddress LocalSubnet6 `
+    -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
+
+New-NetFirewallRule -DisplayName "Core Networking - IGMP" -Group "Core Networking (repo)" `
+    -Protocol 2 -RemoteAddress LocalSubnet `
+    -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
+
+New-NetFirewallRule -DisplayName "Core Networking - Fragmentation Needed (ICMPv4)" -Group "Core Networking (repo)" `
+    -Protocol ICMPv4 -IcmpType "3:4" `
+    -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
+
+New-NetFirewallRule -DisplayName "Core Networking - DHCP" -Group "Core Networking (repo)" `
+    -Protocol UDP -LocalPort 68 -RemotePort 67 -Service dhcp `
+    -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
+
+New-NetFirewallRule -DisplayName "Core Networking - DHCPv6" -Group "Core Networking (repo)" `
+    -Protocol UDP -LocalPort 546 -RemotePort 547 -Service dhcp `
+    -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
+
+# mDNS on private networks only (Moonlight finds Sunshine automatically; adding the host by IP works without it)
+New-NetFirewallRule -DisplayName "Core Networking - mDNS (private networks)" -Group "Core Networking (repo)" `
+    -Protocol UDP -LocalPort 5353 -RemoteAddress LocalSubnet -Service dnscache -Profile Private `
+    -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
+
 # References:
 # https://github.com/metablaster/WindowsFirewallRuleset
 
@@ -38,12 +102,12 @@ New-NetFirewallRule -DisplayName "Steam - VR Server (64 bit)" -Group "User Appli
 
 # Syncthing
 New-NetFirewallRule -DisplayName "Syncthing - TCP" -Group "User Applications" `
-    -Program "$env:USERPROFILE\apps\syncthing\syncthing.exe" `
+    -Program "$UserProfile\apps\syncthing\syncthing.exe" `
     -Protocol TCP -LocalPort 22000 `
     -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
 
 New-NetFirewallRule -DisplayName "Syncthing - UDP" -Group "User Applications" `
-    -Program "$env:USERPROFILE\apps\syncthing\syncthing.exe" `
+    -Program "$UserProfile\apps\syncthing\syncthing.exe" `
     -Protocol UDP -LocalPort 22000, 21027 `
     -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
 
@@ -94,5 +158,12 @@ New-NetFirewallRule -DisplayName "Tailscale - Wireguard" -Group "User Applicatio
     -Program "C:\Program Files\Tailscale\tailscaled.exe" `
     -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
 
+# All rules were created: remove the ones from the previous run
+if ($previousRules.Count -gt 0) {
+    Remove-NetFirewallRule -PolicyStore "$env:COMPUTERNAME" -Name $previousRules
+}
+
 # Update group policy settings
-gpupdate /force
+if (-not $NoRefresh) {
+    gpupdate /target:computer /force
+}

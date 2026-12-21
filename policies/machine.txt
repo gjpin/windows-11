@@ -54,51 +54,6 @@ Enabled
 DWORD:0
 
 Computer
-SOFTWARE\Policies\Microsoft\MicrosoftEdge\BrowserEmulation
-MSCompatibilityMode
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\MicrosoftEdge\Internet Settings
-ProvisionedHomePages
-SZ:<about:blank>
-
-Computer
-SOFTWARE\Policies\Microsoft\MicrosoftEdge\Main
-DoNotTrack
-DWORD:1
-
-Computer
-SOFTWARE\Policies\Microsoft\MicrosoftEdge\Main
-FormSuggest Passwords
-SZ:no
-
-Computer
-SOFTWARE\Policies\Microsoft\MicrosoftEdge\Main
-PreventFirstRunPage
-DWORD:1
-
-Computer
-SOFTWARE\Policies\Microsoft\MicrosoftEdge\Main
-Use FormSuggest
-SZ:no
-
-; Computer
-; SOFTWARE\Policies\Microsoft\MicrosoftEdge\PhishingFilter
-; EnabledV9
-; DWORD:0
-
-; Computer
-; SOFTWARE\Policies\Microsoft\MicrosoftEdge\SearchScopes
-; ShowSearchSuggestionsGlobal
-; DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\MicrosoftEdge\ServiceUI
-AllowWebContentOnNewTabPage
-DWORD:0
-
-Computer
 SOFTWARE\Policies\Microsoft\MRT
 DontReportInfectionInformation
 DWORD:1
@@ -138,10 +93,11 @@ SOFTWARE\Policies\Microsoft\Windows Defender\Spynet
 SpynetReporting
 DWORD:1
 
+; Send safe samples automatically, ask before sending files that may contain personal data (0 prompt, 1 safe samples, 2 never, 3 all)
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\Spynet
 SubmitSamplesConsent
-DWORD:2
+DWORD:1
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows Mail
@@ -149,7 +105,7 @@ ManualLaunchAllowed
 DWORD:0
 
 Computer
-SOFTWARE\Policies\Microsoft\Windows NT\CurrentVersion\SOFTWARE\ Protection Platform
+SOFTWARE\Policies\Microsoft\Windows NT\CurrentVersion\Software Protection Platform
 NoGenTicket
 DWORD:1
 
@@ -178,10 +134,12 @@ SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
 LetAppsAccessCallHistory
 DWORD:2
 
+; Let the user decide camera access in Settings (0 user in control, 1 force allow, 2 force deny)
+; 2 also blocked desktop apps; keep the line so a previously imported 2 is overwritten
 Computer
 SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
 LetAppsAccessCamera
-DWORD:2
+DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
@@ -203,10 +161,12 @@ SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
 LetAppsAccessMessaging
 DWORD:2
 
+; Let the user decide microphone access in Settings (0 user in control, 1 force allow, 2 force deny)
+; 2 also blocked desktop apps; keep the line so a previously imported 2 is overwritten
 Computer
 SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
 LetAppsAccessMicrophone
-DWORD:2
+DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
@@ -296,11 +256,6 @@ DWORD:0
 Computer
 SOFTWARE\Policies\Microsoft\Windows\Maps
 AutoDownloadAndUpdateMapData
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\Windows\Messaging
-AllowMessageSync
 DWORD:0
 
 ; Computer
@@ -433,11 +388,13 @@ SOFTWARE\Policies\Microsoft\WindowsFirewall\FirewallRules
 {0DE40C8E-C126-4A27-9371-A27DAB1039F7}
 SZ:v2.25|Action=Block|Active=TRUE|Dir=Out|Protocol=6|App=%windir%\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe|Name=Block outbound Windows Search|
 
+; 4 = Store apps update automatically (2 would turn automatic updates off)
 Computer
 SOFTWARE\Policies\Microsoft\WindowsStore
 AutoDownload
 DWORD:4
 
+; 1 = policy Disabled: Store apps keep working (0 would block every Store app; Enterprise/Education only)
 Computer
 SOFTWARE\Policies\Microsoft\WindowsStore
 DisableStoreApps
@@ -447,16 +404,6 @@ Computer
 SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications
 NoCloudApplicationNotification
 DWORD:1
-
-Computer
-SOFTWARE\Policies\Microsoft\MicrosoftEdge\BooksLibrary
-AllowConfigurationUpdateForBooksLibrary
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\MicrosoftEdge\ServiceUI
-ShowOneBox
-DWORD:0
 
 ; Computer
 ; SOFTWARE\Policies\Microsoft\Windows Defender\SmartScreen
@@ -471,21 +418,6 @@ DWORD:0
 Computer
 SOFTWARE\Microsoft\LexiconUpdate\loc_0804
 HapDownloadEnabled
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\Windows\System
-EnableActivityFeed
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\Windows\System
-PublishUserActivities
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\Windows\System
-UploadUserActivities
 DWORD:0
 
 Computer
@@ -525,11 +457,6 @@ DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\Edge
-DefaultSearchProviderEnabled
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\Edge
 HideFirstRunExperience
 DWORD:1
 
@@ -541,7 +468,7 @@ DWORD:1
 Computer
 SOFTWARE\Policies\Microsoft\Edge
 NewTabPageLocation
-SZ:<about:blank>
+SZ:about:blank
 
 Computer
 SOFTWARE\Policies\Microsoft\Edge
@@ -551,7 +478,7 @@ DWORD:5
 Computer
 SOFTWARE\Policies\Microsoft\Edge\RestoreOnStartupURLs
 1
-SZ:<about:blank>
+SZ:about:blank
 
 ; Computer
 ; SOFTWARE\Policies\Microsoft\EdgeUpdate
@@ -685,11 +612,6 @@ DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\Edge
-EdgeCollectionsEnabled
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\Edge
 DefaultNotificationsSetting
 DWORD:2
 
@@ -769,11 +691,6 @@ DWORD:1
 
 Computer
 SOFTWARE\Policies\Microsoft\Edge
-LinkedAccountEnabled
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\Edge
 DefaultShareAdditionalOSRegionSetting
 DWORD:2
 
@@ -781,11 +698,6 @@ Computer
 SOFTWARE\Policies\Microsoft\Edge
 SmartScreenEnabled
 DWORD:1
-
-Computer
-SOFTWARE\Policies\Microsoft\Edge
-AddressBarMicrosoftSearchInBingProviderEnabled
-DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\Edge
@@ -804,18 +716,8 @@ DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\Edge
-EdgeFollowEnabled
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\Edge
 FamilySafetySettingsEnabled
 DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\Edge
-HideFirstRunExperience
-DWORD:1
 
 Computer
 SOFTWARE\Policies\Microsoft\Edge
@@ -859,28 +761,12 @@ DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\Edge
-WebWidgetIsEnabledOnStartup
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\Edge
-SiteSafetyServicesEnabled
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\Edge
 ResolveNavigationErrorsUseWebService
-DWORD:0
-
-; Do not allow Edge to pre-launch
-Computer
-SOFTWARE\Policies\Microsoft\MicrosoftEdge\Main
-AllowPrelaunch
 DWORD:0
 
 ; Disable startup boost
 Computer
-SOFTWARE\Policies\Microsoft\Edge\Recommended
+SOFTWARE\Policies\Microsoft\Edge
 StartupBoostEnabled
 DWORD:0
 
@@ -904,11 +790,6 @@ DWORD:0
 Computer
 SOFTWARE\Policies\Microsoft\Edge
 EdgeEntraCopilotPageContext
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\Edge
-AllowBrowsingWithCopilot
 DWORD:0
 
 Computer
@@ -966,6 +847,233 @@ SOFTWARE\Policies\Microsoft\Edge
 GenAILocalFoundationalModelSettings
 DWORD:1
 
+; No browser sign-in, implicit sign-in or single sign-on with the Windows account
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+BrowserSignin
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+ImplicitSignInEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+WebToBrowserSignInEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+SeamlessWebToBrowserSignInEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+MSAWebSiteSSOUsingThisProfileAllowed
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+NonMicrosoftAccountSignInEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+ProactiveAuthWorkflowEnabled
+DWORD:0
+
+; Copilot: no browsing actions on the user's behalf, on any site
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+CopilotCoworkToolActionsEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge\CopilotBrowserUseBlockList
+1
+SZ:*
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+CommercialCopilotContextMenuEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+BlueprintGWAAvailability
+DWORD:0
+
+; Cloud AI and ML services (autofill, text prediction, reading mode, image labels, speech)
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+EdgeAutofillMlEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+TextPredictionEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+EdgeReadingModeServiceBasedExtractionEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+AccessibilityImageLabelsEnabled
+DWORD:0
+
+; Cloud speech-to-text for the Web Speech API (microphone capture for calls is not affected)
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+SpeechRecognitionEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+ConfigureOnlineTextToSpeech
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+EdgeAssetDeliveryServiceEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+VisualSearchEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+SearchForImageEnabled
+DWORD:0
+
+; Keep the scareware blocker, but do not report detected sites
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+ScarewareBlockerSendDetectedSitesToSmartScreenEnabled
+DWORD:0
+
+; Sidebar, search bar, workspaces and new tab page
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+StandaloneHubsSidebarEnabled
+DWORD:0
+
+; Replacement for the deprecated WebWidgetAllowed
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+SearchbarAllowed
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+SearchbarIsEnabledOnStartup
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+SearchInSidebarEnabled
+DWORD:2
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+AddressBarTrendingSuggestEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+AdditionalSearchBoxEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+QuickSearchShowMiniMenu
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+EdgeWorkspacesEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+NewTabPageHideDefaultTopSites
+DWORD:1
+
+; Promotions and nags
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+ShowAcrobatSubscriptionButton
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+ShowPDFDefaultRecommendationsEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+DefaultBrowserSettingsCampaignEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+AutoImportAtFirstRun
+DWORD:4
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+ImportOnEachLaunch
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+PinningWizardAllowed
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+LaunchEdgeOnWindowsStartupEnabled
+DWORD:0
+
+; Telemetry about third-party searches and URLs
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+Edge3PSerpTelemetryEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+UrlDiagnosticDataEnabled
+DWORD:0
+
+; No preloading (2 = never predict network actions)
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+NetworkPredictionOptions
+DWORD:2
+
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+NewTabPagePrerenderEnabled
+DWORD:0
+
+; Block every autofill type (replacement for AutofillAddressEnabled/AutofillCreditCardEnabled)
+Computer
+SOFTWARE\Policies\Microsoft\Edge
+AutofillSettings
+SZ:[{"url_pattern":"*","blocked_types":["all"]}]
+
+; WebView2 apps: configurations only, no experiments (browser policies do not apply to WebView2)
+Computer
+SOFTWARE\Policies\Microsoft\Edge\WebView2
+ExperimentationAndConfigurationServiceControl
+DWORD:1
+
 ; ----------------------------------------------------------------------
 ; Windows security baseline
 ; https://learn.microsoft.com/en-us/windows/security/threat-protection/windows-security-configuration-framework/windows-security-baselines
@@ -989,11 +1097,11 @@ SOFTWARE\Policies\Microsoft\Windows NT\DNSClient
 EnableMulticast
 DWORD:0
 
-; Disable NetBIOS name resolution
+; Disable NetBIOS name resolution (0 disable, 1 allow, 2 disable on public networks, 3 learning mode)
 Computer
 SOFTWARE\Policies\Microsoft\Windows NT\DNSClient
 EnableNetbios
-DWORD:2
+DWORD:0
 
 ; Disable Autoplay for non-volume devices
 Computer
@@ -1011,12 +1119,6 @@ DWORD:1
 Computer
 SOFTWARE\Policies\Microsoft\Windows\Personalization
 NoLockScreenCamera
-DWORD:1
-
-; Turn off toast notifications on the lock screen
-Computer
-SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications
-NoToastApplicationNotificationOnLockScreen
 DWORD:1
 
 ; Turn off AutoRun
@@ -1056,10 +1158,570 @@ SOFTWARE\Policies\Microsoft\Windows\WTDS\Components
 CaptureThreatWindow
 DWORD:0
 
+; SMB client: no guest access, SMB 3.0 (768) to 3.1.1 (785) only, audit weak servers
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation
+AllowInsecureGuestAuth
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation
+AuditInsecureGuestLogon
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation
+AuditServerDoesNotSupportEncryption
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation
+AuditServerDoesNotSupportSigning
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation
+MinSmb2Dialect
+DWORD:768
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation
+MaxSmb2Dialect
+DWORD:785
+
+; SMB server: rate-limit failed logons, SMB 3.x only, audit weak clients
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanServer
+AuditClientDoesNotSupportEncryption
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanServer
+AuditClientDoesNotSupportSigning
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanServer
+AuditInsecureGuestLogon
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanServer
+EnableAuthRateLimiter
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanServer
+InvalidAuthenticationDelayTimeInMs
+DWORD:2000
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanServer
+MinSmb2Dialect
+DWORD:768
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\LanmanServer
+MaxSmb2Dialect
+DWORD:785
+
+; Disable remote mailslots
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Bowser
+EnableMailslots
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\NetworkProvider
+EnableMailslots
+DWORD:0
+
+; Require SMB signing, no plain-text passwords, no SMB1 server, no anonymous shares
+Computer
+SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters
+RequireSecuritySignature
+DWORD:1
+
+Computer
+SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters
+EnablePlainTextPassword
+DWORD:0
+
+Computer
+SYSTEM\CurrentControlSet\Services\LanManServer\Parameters
+RequireSecuritySignature
+DWORD:1
+
+Computer
+SYSTEM\CurrentControlSet\Services\LanManServer\Parameters
+RestrictNullSessAccess
+DWORD:1
+
+Computer
+SYSTEM\CurrentControlSet\Services\LanManServer\Parameters
+SMB1
+DWORD:0
+
+; NTLMv2 only (5), no anonymous enumeration, remote SAM calls for Administrators only
+Computer
+SYSTEM\CurrentControlSet\Control\Lsa
+LmCompatibilityLevel
+DWORD:5
+
+Computer
+SYSTEM\CurrentControlSet\Control\Lsa
+RestrictAnonymous
+DWORD:1
+
+Computer
+SYSTEM\CurrentControlSet\Control\Lsa
+RestrictAnonymousSAM
+DWORD:1
+
+Computer
+SYSTEM\CurrentControlSet\Control\Lsa
+LimitBlankPasswordUse
+DWORD:1
+
+Computer
+SYSTEM\CurrentControlSet\Control\Lsa
+SCENoApplyLegacyAuditPolicy
+DWORD:1
+
+Computer
+SYSTEM\CurrentControlSet\Control\Lsa
+RestrictRemoteSAM
+SZ:O:BAG:BAD:(A;;RC;;;BA)
+
+; NTLM sessions: require NTLMv2 session security and 128-bit encryption
+Computer
+SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0
+NTLMMinClientSec
+DWORD:537395200
+
+Computer
+SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0
+NTLMMinServerSec
+DWORD:537395200
+
+Computer
+SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0
+allownullsessionfallback
+DWORD:0
+
+; LSA protection as a policy (1 = with UEFI lock, same as Control\Lsa\RunAsPPL), no custom SSPs/APs
+Computer
+SOFTWARE\Policies\Microsoft\Windows\System
+RunAsPPL
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\System
+AllowCustomSSPsAPs
+DWORD:0
+
+; Do not list administrators on elevation, no password to network providers at logon
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\CredUI
+EnumerateAdministrators
+DWORD:0
+
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+EnableMPR
+DWORD:0
+
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+MSAOptional
+DWORD:1
+
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+LocalAccountTokenFilterPolicy
+DWORD:0
+
+; UAC (security baseline)
+; ConsentPromptBehaviorAdmin 2 = every elevation, including Windows tools, asks on the secure desktop (default 5)
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+EnableLUA
+DWORD:1
+
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+ConsentPromptBehaviorAdmin
+DWORD:2
+
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+ConsentPromptBehaviorUser
+DWORD:0
+
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+EnableInstallerDetection
+DWORD:1
+
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+EnableSecureUIAPaths
+DWORD:1
+
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+EnableVirtualization
+DWORD:1
+
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+FilterAdministratorToken
+DWORD:1
+
+; Print spooler hardening
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Printers
+RedirectionGuardPolicy
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Printers
+CopyFilesPolicy
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Printers
+DisableWebPnPDownload
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint
+RestrictDriverInstallationToAdministrators
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC
+RpcUseNamedPipeProtocol
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC
+RpcAuthentication
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC
+RpcProtocols
+DWORD:5
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC
+ForceKerberosForRpc
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC
+RpcTcpPort
+DWORD:0
+
+Computer
+SYSTEM\CurrentControlSet\Control\Print
+RpcAuthnLevelPrivacyEnabled
+DWORD:1
+
+; No Remote Assistance; Remote Desktop hygiene; authenticated RPC only
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services
+fAllowToGetHelp
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services
+fPromptForPassword
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services
+fEncryptRPCTraffic
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services
+MinEncryptionLevel
+DWORD:3
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services
+DisablePasswordSaving
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows NT\Rpc
+RestrictRemoteClients
+DWORD:1
+
+; WinRM: no Basic/Digest auth, no unencrypted traffic
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WinRM\Client
+AllowBasic
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WinRM\Client
+AllowDigest
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WinRM\Client
+AllowUnencryptedTraffic
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WinRM\Service
+AllowBasic
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WinRM\Service
+AllowUnencryptedTraffic
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WinRM\Service
+DisableRunAs
+DWORD:1
+
+; TCP/IP: no source routing, no ICMP redirects; NetBT: ignore name release requests, no broadcasts
+Computer
+SYSTEM\CurrentControlSet\Services\Tcpip\Parameters
+DisableIPSourceRouting
+DWORD:2
+
+Computer
+SYSTEM\CurrentControlSet\Services\Tcpip\Parameters
+EnableICMPRedirect
+DWORD:0
+
+Computer
+SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters
+DisableIPSourceRouting
+DWORD:2
+
+Computer
+SYSTEM\CurrentControlSet\Services\Netbt\Parameters
+NoNameReleaseOnDemand
+DWORD:1
+
+Computer
+SYSTEM\CurrentControlSet\Services\Netbt\Parameters
+NodeType
+DWORD:2
+
+; Disable WPAD (proxy auto-discovery)
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings\WinHttp
+DisableWpad
+DWORD:1
+
+; Defender: let the cloud hold unknown files up to 50 s, turn warn verdicts into blocks
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\MpEngine
+MpBafsExtendedTimeout
+DWORD:50
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\NIS
+EnableConvertWarnToBlock
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Spynet
+DisableBlockAtFirstSeen
+DWORD:0
+
+; Defender: pin real-time protection on
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+DisableBehaviorMonitoring
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+DisableIOAVProtection
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+DisableOnAccessProtection
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+DisableRealtimeMonitoring
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+DisableScanOnRealtimeEnable
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+DisableScriptScanning
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+RealtimeScanDirection
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+OobeEnableRtpAndSigUpdate
+DWORD:1
+
+; Defender: scan removable drives, include excluded folders in quick scans
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Scan
+DisableRemovableDriveScanning
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Scan
+QuickScanIncludeExclusions
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Reporting
+EnableDynamicSignatureDroppedEventReporting
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender
+DisableLocalAdminMerge
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender
+DisableRoutinelyTakingAction
+DWORD:0
+
+; SmartScreen for apps and files: on, warn (the user can still run an unknown app)
+Computer
+SOFTWARE\Policies\Microsoft\Windows\System
+EnableSmartScreen
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\System
+ShellSmartScreenLevel
+SZ:Warn
+
+; Enhanced phishing protection (warns when the Windows password is typed into a site or app)
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WTDS\Components
+ServiceEnabled
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WTDS\Components
+NotifyMalicious
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WTDS\Components
+NotifyPasswordReuse
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WTDS\Components
+NotifyUnsafeApp
+DWORD:1
+
+; Logging: PowerShell script blocks, command lines in process creation events (4688), larger event logs
+Computer
+SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging
+EnableScriptBlockLogging
+DWORD:1
+
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit
+ProcessCreationIncludeCmdLine_Enabled
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\EventLog\Application
+MaxSize
+DWORD:32768
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\EventLog\Security
+MaxSize
+DWORD:196608
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\EventLog\System
+MaxSize
+DWORD:32768
+
+; Early launch antimalware: load good, unknown and bad-but-critical boot drivers (3)
+Computer
+SYSTEM\CurrentControlSet\Policies\EarlyLaunch
+DriverLoadPolicy
+DWORD:3
+
+; Windows Installer: never install with elevated privileges for users
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Installer
+AlwaysInstallElevated
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Installer
+EnableUserControl
+DWORD:0
+
+; Keep Mark of the Web on copies from insecure paths; do not index encrypted files
 Computer
 SOFTWARE\Policies\Microsoft\Windows\Explorer
-DisableSearchBoxSuggestions
+DisableMotWOnInsecurePathCopy
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Windows Search
+AllowIndexingEncryptedStoresOrItems
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Appx
+DisablePerUserUnsignedPackagesByDefault
 DWORD:1
+
+; winget: no hash or malware-scan overrides, no Store certificate pinning bypass, no experimental features, no MCP server
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppInstaller
+EnableHashOverride
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppInstaller
+EnableLocalArchiveMalwareScanOverride
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppInstaller
+EnableBypassCertificatePinningForMicrosoftStore
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppInstaller
+EnableExperimentalFeatures
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppInstaller
+EnableWindowsPackageManagerMcpServer
+DWORD:0
 
 ; ----------------------------------------------------------------------
 ; Enable virtualization-based protection of code integrity, System Guard Launch and Credential Guard
@@ -1106,7 +1768,7 @@ SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\SystemGuard
 Enabled
 DWORD:1
 
-; Enable Windows Defender Credential Guard
+; Enable Windows Defender Credential Guard (Enterprise/Education only; no effect on Pro; 1 = with UEFI lock)
 Computer
 SYSTEM\CurrentControlSet\Control\Lsa
 LsaCfgFlags
@@ -1118,10 +1780,12 @@ SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\KernelShadowStacks
 Enabled
 DWORD:1
 
+; Not needed: WasEnabledBy only records who turned the Windows Security toggle on.
+; Kept commented out; with only its first line commented it broke the whole LGPO build.
 ; Computer
-SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\KernelShadowStacks
-WasEnabledBy
-DWORD:2
+; SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\KernelShadowStacks
+; WasEnabledBy
+; DWORD:2
 
 ; ----------------------------------------------------------------------
 ; Windows Firewall
@@ -1144,11 +1808,6 @@ SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile
 EnableFirewall
 DWORD:1
 
-Computer
-SOFTWARE\Policies\Microsoft\WindowsFirewall\StandardProfile
-EnableFirewall
-DWORD:1
-
 ; Shield up mode
 ; https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gpfas/6cf61752-2522-4f83-864c-71357a1249db
 
@@ -1167,11 +1826,6 @@ SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile
 DoNotAllowExceptions
 DWORD:1
 
-Computer
-SOFTWARE\Policies\Microsoft\WindowsFirewall\StandardProfile
-DoNotAllowExceptions
-DWORD:1
-
 ; Disable unicast responses to multicast and broadcast traffic
 ; https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gpfas/ce0afeb1-d9fb-4e8c-b797-22991ebd6658
 
@@ -1187,11 +1841,6 @@ DWORD:1
 
 Computer
 SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile
-DisableUnicastResponsesToMulticastBroadcast
-DWORD:1
-
-Computer
-SOFTWARE\Policies\Microsoft\WindowsFirewall\StandardProfile
 DisableUnicastResponsesToMulticastBroadcast
 DWORD:1
 
@@ -1246,11 +1895,6 @@ SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile\GloballyOpenPorts
 AllowUserPrefMerge
 DWORD:0
 
-Computer
-SOFTWARE\Policies\Microsoft\WindowsFirewall\StandardProfile\GloballyOpenPorts
-AllowUserPrefMerge
-DWORD:0
-
 ; Disallow authenticated applications user preference merge
 ; https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gpfas/d2c56e4b-fb68-4f0a-bfac-44ec8532c8b6
 Computer
@@ -1265,11 +1909,6 @@ DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile\AuthorizedApplications
-AllowUserPrefMerge
-DWORD:0
-
-Computer
-SOFTWARE\Policies\Microsoft\WindowsFirewall\StandardProfile\AuthorizedApplications
 AllowUserPrefMerge
 DWORD:0
 
@@ -1304,9 +1943,55 @@ AllowLocalIPsecPolicyMerge
 DWORD:0
 
 Computer
-SOFTWARE\Policies\Microsoft\WindowsFirewall\StandardProfile
+SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile
 AllowLocalIPsecPolicyMerge
 DWORD:0
+
+; Log dropped packets (pfirewall.log, 16 MB), not successful connections
+Computer
+SOFTWARE\Policies\Microsoft\WindowsFirewall\DomainProfile\Logging
+LogDroppedPackets
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\WindowsFirewall\DomainProfile\Logging
+LogSuccessfulConnections
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\WindowsFirewall\DomainProfile\Logging
+LogFileSize
+DWORD:16384
+
+Computer
+SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile\Logging
+LogDroppedPackets
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile\Logging
+LogSuccessfulConnections
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile\Logging
+LogFileSize
+DWORD:16384
+
+Computer
+SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile\Logging
+LogDroppedPackets
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile\Logging
+LogSuccessfulConnections
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile\Logging
+LogFileSize
+DWORD:16384
 
 ; ----------------------------------------------------------------------
 ; Attack Surface Reduction (ASR)
@@ -1325,7 +2010,7 @@ DWORD:1
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
 56a863a9-875e-4185-98a7-b882c64b5ce5
-SZ:0
+SZ:1
 
 ; Block untrusted and unsigned processes that run from USB
 Computer
@@ -1350,6 +2035,80 @@ Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
 5beb7efe-fd9a-4556-801d-275e5ffc04cc
 SZ:1
+
+; Block credential stealing from the Windows local security authority subsystem (lsass.exe)
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
+9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2
+SZ:1
+
+; Block Adobe Reader from creating child processes
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
+7674ba52-37eb-4a4f-a9a1-f0f9a1619a2c
+SZ:1
+
+; Block all Office applications from creating child processes
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
+d4f940ab-401b-4efc-aadc-ad5f3c50688a
+SZ:1
+
+; Block executable content from email client and webmail
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
+be9ba2d9-53ea-4cdc-84e5-9b1eeee46550
+SZ:1
+
+; Block Office applications from creating executable content
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
+3b576869-a4ec-4529-8536-b80a7769e899
+SZ:1
+
+; Block Office applications from injecting code into other processes
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
+75668c1f-73b5-4cf0-bb93-3ecf5cb7cc84
+SZ:1
+
+; Block Office communication application from creating child processes
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
+26190899-1602-49e8-8b27-eb1d0a1ce869
+SZ:1
+
+; Block Win32 API calls from Office macros
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
+92e97fa1-2edf-4476-bdd6-9dd0b4dddc7b
+SZ:1
+
+; Use advanced protection against ransomware
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
+c1db55ab-c21a-4637-bb3f-a12568109d35
+SZ:1
+
+; Block rebooting machine in Safe Mode
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
+33ddedf1-c6e0-47cb-833e-de6133960387
+SZ:1
+
+; Audit only (2): block process creations originating from PSExec and WMI commands
+; Check Defender events 1122 before switching to block (1)
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
+d1e49aac-8f56-4280-b9ba-993a6d77406c
+SZ:2
+
+; Audit only (2): block use of copied or impersonated system tools
+; Toolchains that ship their own curl/ssh/tar can trigger it; check events 1122 first
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules
+c0033c00-d16d-4114-a5a0-dc9b3a7d2ceb
+SZ:2
 
 ; ----------------------------------------------------------------------
 ; Disable Windows Error Reporting
@@ -1387,16 +2146,6 @@ DWORD:4
 Computer
 SOFTWARE\Policies\Microsoft\Windows\Windows Search
 AllowCortanaAboveLock
-DWORD:1
-
-Computer
-SOFTWARE\Microsoft\Windows\CurrentVersion\Search
-CortanaEnabled
-DWORD:0
-
-User
-SOFTWARE\Microsoft\Speech_OneCore\Preferences
-VoiceActivationDefaultOn
 DWORD:0
 
 ; ----------------------------------------------------------------------
@@ -1427,11 +2176,166 @@ SOFTWARE\Policies\Microsoft\Windows\AppCompat
 DisableInventory
 DWORD:1
 
-; Disable feedback on write (sending typing info)
+; Diagnostic data: limit logs and dumps, no device name, no opt-in prompts or Settings toggles
 Computer
-SOFTWARE\Microsoft\Input\TIPC
-Enabled
+SOFTWARE\Policies\Microsoft\Windows\DataCollection
+LimitDiagnosticLogCollection
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\DataCollection
+LimitDumpCollection
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\DataCollection
+AllowDeviceNameInTelemetry
 DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\DataCollection
+DisableTelemetryOptInChangeNotification
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\DataCollection
+DisableTelemetryOptInSettingsUx
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\DataCollection
+DisableEnterpriseAuthProxy
+DWORD:1
+
+; Application compatibility telemetry and inventory (DisableAPISamping is the 24H2/25H2 spelling, DisableAPISampling the 26H2 one)
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppCompat
+AITEnable
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppCompat
+DisableUAR
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppCompat
+DisableInstallTracing
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppCompat
+DisableAPISamping
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppCompat
+DisableAPISampling
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppCompat
+DisableApplicationFootprint
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppCompat
+DisableWin32AppBackup
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppCompat
+DisableApplicationInboxDependencyData
+DWORD:1
+
+; Customer Experience Improvement Program (policy key)
+Computer
+SOFTWARE\Policies\Microsoft\SQMClient\Windows
+CEIPEnable
+DWORD:0
+
+; Inking, typing and speech data
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\TextInput
+AllowLinguisticDataCollection
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\InputPersonalization
+AllowInputPersonalization
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\HandwritingErrorReports
+PreventHandwritingErrorReports
+DWORD:1
+
+; Skip the privacy questions at first sign-in and after upgrades
+Computer
+SOFTWARE\Policies\Microsoft\Windows\OOBE
+DisablePrivacyExperience
+DWORD:1
+
+; No remote app installs pushed from the Store website
+Computer
+SOFTWARE\Policies\Microsoft\PushToInstall
+DisablePushToInstall
+DWORD:1
+
+; Services: WAP push routing (MDM/telemetry), offline maps manager, retail demo
+Computer
+SYSTEM\CurrentControlSet\Services\dmwappushservice
+Start
+DWORD:4
+
+Computer
+SYSTEM\CurrentControlSet\Services\MapsBroker
+Start
+DWORD:4
+
+Computer
+SYSTEM\CurrentControlSet\Services\RetailDemo
+Start
+DWORD:4
+
+; Boot-time trace session that feeds DiagTrack
+Computer
+SYSTEM\CurrentControlSet\Control\WMI\Autologger\AutoLogger-Diagtrack-Listener
+Start
+DWORD:0
+
+; No handwriting personalization data sent to Microsoft
+Computer
+SOFTWARE\Policies\Microsoft\Windows\TabletPC
+PreventHandwritingDataSharing
+DWORD:1
+
+; 'Open with' does not look up apps in the Microsoft Store
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Explorer
+NoUseStoreOpenWith
+DWORD:1
+
+; Services for cloud features not used here: Windows Insider, Parental Controls, SMS router, Store push-to-install
+Computer
+SYSTEM\CurrentControlSet\Services\wisvc
+Start
+DWORD:4
+
+Computer
+SYSTEM\CurrentControlSet\Services\WpcMonSvc
+Start
+DWORD:4
+
+Computer
+SYSTEM\CurrentControlSet\Services\SmsRouter
+Start
+DWORD:4
+
+Computer
+SYSTEM\CurrentControlSet\Services\PushToInstall
+Start
+DWORD:4
 
 ; ----------------------------------------------------------------------
 ; Visual Studio 2022
@@ -1501,21 +2405,6 @@ Computer
 SOFTWARE\Policies\Microsoft\Windows\System
 UploadUserActivities
 DWORD:0
-
-; ----------------------------------------------------------------------
-; Disable Homegroup
-; WPFEssTweaksHome: https://github.com/ChrisTitusTech/winutil/blob/main/config/tweaks.json#L48
-; ----------------------------------------------------------------------
-
-Computer
-SYSTEM\CurrentControlSet\Services\HomeGroupListener
-Start
-DWORD:4
-
-Computer
-SYSTEM\CurrentControlSet\Services\HomeGroupProvider
-Start
-DWORD:4
 
 ; ----------------------------------------------------------------------
 ; Disable Location Tracking
@@ -1599,18 +2488,70 @@ DWORD:1
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows\WindowsAI
-DisableRecallDataProviders
-DWORD:1
-
-Computer
-SOFTWARE\Policies\Microsoft\Windows\WindowsAI
 DisableSettingsAgent
 DWORD:1
 
+; Store apps: no access to on-device generative AI models or to text from the foreground app
 Computer
-SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot
-TurnOffWindowsCopilot
+SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+LetAppsAccessSystemAIModels
+DWORD:2
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+LetAppsAccessForegroundText
+DWORD:2
+
+; Agent connectors (MCP): 2 = force disabled
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WindowsAI
+ConfigureAgentConnectors
+DWORD:2
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WindowsAI
+RemoveMicrosoftCopilotApp
 DWORD:1
+
+; Edge Update must not install the unified Copilot app
+; May be ignored on PCs that are not domain joined; the EdgeUpdateDev\IsEnrolledToDomain value above helps
+Computer
+SOFTWARE\Policies\Microsoft\EdgeUpdate
+Install{C50565E9-CCCF-44B4-BA15-5AC5C6569197}
+DWORD:0
+
+; Copilot app: no browsing and no actions on the user's behalf
+Computer
+SOFTWARE\Policies\Microsoft\Copilot
+CopilotCoworkToolActionsEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Copilot
+BrowsingEnabled
+DWORD:0
+
+; No Microsoft 365 Copilot pin prompt, no Get Started app
+Computer
+SOFTWARE\Policies\Microsoft\Windows\CloudContent
+DisableCopilotPinScreen
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\CloudContent
+DisableGetStarted
+DWORD:1
+
+; Settings > Privacy & security > Text and image generation: off (undocumented values)
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\generativeAI
+Value
+SZ:Deny
+
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\systemAIModels
+Value
+SZ:Deny
 
 ; ----------------------------------------------------------------------
 ; Brave
@@ -1646,6 +2587,76 @@ SOFTWARE\Policies\BraveSoftware\Brave
 BraveStatsPingEnabled
 DWORD:0
 
+; Disable product analytics (P3A) and Web Discovery
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+BraveP3AEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+BraveWebDiscoveryEnabled
+DWORD:0
+
+; Disable local AI (history embeddings; the model is not downloaded)
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+BraveLocalAIEnabled
+DWORD:0
+
+; Disable Brave News, Talk, Playlist and the Wayback Machine prompt
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+BraveNewsDisabled
+DWORD:1
+
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+BraveTalkDisabled
+DWORD:1
+
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+BravePlaylistEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+BraveWaybackMachineEnabled
+DWORD:0
+
+; Chromium AI and data policies (2 = disabled; 1 = do not download the on-device model)
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+GenAiDefaultSettings
+DWORD:2
+
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+GenAILocalFoundationalModelSettings
+DWORD:1
+
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+BuiltInAIAPIsEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+DevToolsGenAiSettings
+DWORD:2
+
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+UrlKeyedAnonymizedDataCollectionEnabled
+DWORD:0
+
+; Do not keep running in the background after the last window closes
+Computer
+SOFTWARE\Policies\BraveSoftware\Brave
+BackgroundModeEnabled
+DWORD:0
+
 ; ----------------------------------------------------------------------
 ; Misc
 ; ----------------------------------------------------------------------
@@ -1661,12 +2672,6 @@ Computer
 SOFTWARE\Policies\Microsoft\Windows Defender
 PUAProtection
 DWORD:1
-
-; Disable bing search from start
-Computer
-SOFTWARE\Microsoft\Windows\CurrentVersion\Search
-BingSearchEnabled
-DWORD:0
 
 ; Disable cloud search
 Computer
@@ -1747,13 +2752,6 @@ SOFTWARE\Policies\Microsoft\Dsh
 AllowNewsAndInterests
 DWORD:0
 
-; Turn off cloud optimized content
-; https://admx.help/?Category=Windows_11_2022&Policy=Microsoft.Policies.CloudContent::DisableCloudOptimizedContent
-Computer
-SOFTWARE\Policies\Microsoft\Windows\CloudContent
-DisableCloudOptimizedContent
-DWORD:1
-
 ; Turn off cloud consumer account state content
 ; https://admx.help/?Category=Windows_11_2022&Policy=Microsoft.Policies.CloudContent::DisableConsumerAccountStateContent
 Computer
@@ -1795,20 +2793,9 @@ SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection
 MicrosoftEdgeDataOptIn
 DWORD:0
 
-Computer
-SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds
-AllowBuildPreview
-DWORD:0
-
 ; Disable telephony service
 Computer
 SYSTEM\CurrentControlSet\Services\PhoneSvc
-Start
-DWORD:4
-
-; Disable AllJoyn router service
-Computer
-SYSTEM\CurrentControlSet\Services\AJRouter
 Start
 DWORD:4
 
@@ -1833,13 +2820,18 @@ DWORD:0
 Computer
 SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FolderTypes\{885a186e-a440-4ada-812b-db871b942259}\TopViews\{00000000-0000-0000-0000-000000000000}
 GroupBy
-SZ:""
+SZ:
 
-; Enable sudo
+; Enable sudo in inline mode (both values: 0 off, 1 new window, 2 input disabled, 3 inline; the effective mode is the lower one)
 Computer
 SOFTWARE\Policies\Microsoft\Windows\Sudo
 Enabled
-DWORD:1
+DWORD:3
+
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Sudo
+Enabled
+DWORD:3
 
 ; Set services autostart to manual
 Computer
@@ -1899,3 +2891,296 @@ Computer
 SOFTWARE\Policies\WindowsNotepad
 DisableAIFeatures
 DWORD:1
+
+; ----------------------------------------------------------------------
+; Start, Search, File Explorer and Settings
+; https://learn.microsoft.com/en-us/windows/configuration/start/policy-settings
+; ----------------------------------------------------------------------
+
+; Start: hide Recommended, recommended websites and Most used apps (2 = hide)
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Explorer
+HideRecommendedSection
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Explorer
+HideRecommendedPersonalizedSites
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Explorer
+ShowOrHideMostUsedApps
+DWORD:2
+
+; File Explorer: no cloud files in Home/Recommended, no background prelaunch
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Explorer
+DisableGraphRecentItems
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Explorer
+DisableFileExplorerPrelaunch
+DWORD:1
+
+; Phone Link / Continue on PC
+Computer
+SOFTWARE\Policies\Microsoft\Windows\System
+EnableMmx
+DWORD:0
+
+; Windows Backup app
+Computer
+SOFTWARE\Policies\Microsoft\Windows\SettingSync
+EnableWindowsBackup
+DWORD:0
+
+; Hide the Settings home page (account, Microsoft 365 and Game Pass cards)
+Computer
+SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+SettingsPageVisibility
+SZ:hide:home
+
+; No app promotions in the Share dialog
+Computer
+SOFTWARE\Policies\Microsoft\Windows\ShareSheet
+DisableShareAppPromotions
+DWORD:1
+
+; Hide search on the taskbar (policy; the SearchboxTaskbarMode user value is blocked by UCPD)
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Windows Search
+SearchOnTaskbarMode
+DWORD:0
+
+; ----------------------------------------------------------------------
+; Windows Update
+; https://learn.microsoft.com/en-us/windows/deployment/update/waas-wufb-group-policy
+; Deferral policies make Windows treat the PC as managed by update policies: features that
+; Microsoft ships in monthly updates stay off until the next annual release, and optional
+; previews / controlled feature rollouts are not installed. Security updates are not delayed (0 days).
+; Each annual release installs automatically 30 days after it is published (no version pin).
+; ----------------------------------------------------------------------
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+DeferQualityUpdates
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+DeferQualityUpdatesPeriodInDays
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+DeferFeatureUpdates
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+DeferFeatureUpdatesPeriodInDays
+DWORD:30
+
+; No drivers from Windows Update (AMD Software updates GPU and chipset drivers)
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+ExcludeWUDriversInQualityUpdate
+DWORD:1
+
+; No Insider preview builds (1 = policy Disabled; 2 would enable a preview channel)
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+ManagePreviewBuildsPolicyValue
+DWORD:1
+
+; ----------------------------------------------------------------------
+; BitLocker
+; https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/configure
+; Only applies when a drive is encrypted; drives that are already encrypted keep their method.
+; scripts\enable-bitlocker.ps1 encrypts the drives (autounattend.xml stops the automatic 128-bit device encryption).
+; ----------------------------------------------------------------------
+
+; XTS-AES 256-bit for the OS and fixed drives (7), AES-CBC 256-bit for removable drives (4)
+Computer
+SOFTWARE\Policies\Microsoft\FVE
+EncryptionMethodWithXtsOs
+DWORD:7
+
+Computer
+SOFTWARE\Policies\Microsoft\FVE
+EncryptionMethodWithXtsFdv
+DWORD:7
+
+Computer
+SOFTWARE\Policies\Microsoft\FVE
+EncryptionMethodWithXtsRdv
+DWORD:4
+
+; Encrypt the entire drive, not only used space (1 = full, 2 = used space only)
+Computer
+SOFTWARE\Policies\Microsoft\FVE
+OSEncryptionType
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\FVE
+FDVEncryptionType
+DWORD:1
+
+; Startup: TPM only (UseTPM 2 = allow; no PIN, no startup key), no BitLocker without a TPM
+Computer
+SOFTWARE\Policies\Microsoft\FVE
+UseAdvancedStartup
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Microsoft\FVE
+EnableBDEWithNoTPM
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\FVE
+UseTPM
+DWORD:2
+
+Computer
+SOFTWARE\Policies\Microsoft\FVE
+UseTPMPIN
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\FVE
+UseTPMKey
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\FVE
+UseTPMKeyPIN
+DWORD:0
+
+; ----------------------------------------------------------------------
+; Firefox (machine policies; configs\firefox\user.js sets the same and more per profile)
+; https://mozilla.github.io/policy-templates/
+; ----------------------------------------------------------------------
+
+; Block every AI feature and lock the choice (also blocks on-device translations)
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\AIControls\Default
+Value
+SZ:blocked
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\AIControls\Default
+Locked
+DWORD:1
+
+; No telemetry, no studies
+Computer
+SOFTWARE\Policies\Mozilla\Firefox
+DisableTelemetry
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox
+DisableFirefoxStudies
+DWORD:1
+
+; Firefox Suggest off and locked
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\FirefoxSuggest
+WebSuggestions
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\FirefoxSuggest
+SponsoredSuggestions
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\FirefoxSuggest
+ImproveSuggest
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\FirefoxSuggest
+Locked
+DWORD:1
+
+; No sponsored content on the new tab page (Stories is the newer name of Pocket)
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\FirefoxHome
+SponsoredTopSites
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\FirefoxHome
+SponsoredPocket
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\FirefoxHome
+SponsoredStories
+DWORD:0
+
+; No recommendations, onboarding or promotions
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\UserMessaging
+ExtensionRecommendations
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\UserMessaging
+FeatureRecommendations
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\UserMessaging
+UrlbarInterventions
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\UserMessaging
+SkipOnboarding
+DWORD:1
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\UserMessaging
+MoreFromMozilla
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox\UserMessaging
+FirefoxLabs
+DWORD:0
+
+; No visual search (Google Lens) and no built-in VPN
+Computer
+SOFTWARE\Policies\Mozilla\Firefox
+VisualSearchEnabled
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Mozilla\Firefox
+IPProtectionAvailable
+DWORD:0
+
+; ----------------------------------------------------------------------
+; Group Policy processing (Computer Configuration > Administrative Templates > System >
+; Group Policy > Configure registry policy processing)
+; Re-apply every registry policy at each refresh (boot, logon and every 90-120 minutes), even
+; when the policy has not changed, so values reset by updates or apps are written again.
+; NoGPOListChanges 0 = process even if the GPOs have not changed; NoBackgroundPolicy 0 = also
+; during background refresh. Applies to user.txt too, for the signed-in user.
+; ----------------------------------------------------------------------
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Group Policy\{35378EAC-683F-11D2-A89A-00C04FBBCFA2}
+NoGPOListChanges
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows\Group Policy\{35378EAC-683F-11D2-A89A-00C04FBBCFA2}
+NoBackgroundPolicy
+DWORD:0

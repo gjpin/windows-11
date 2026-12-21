@@ -12,9 +12,10 @@ New-Item -Path $env:USERPROFILE\.ssh -ItemType directory
 powercfg /setdcvalueindex scheme_current 238c9fa8-0aad-41ed-83f4-97be242c8f20 bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d 0
 powercfg /setacvalueindex scheme_current 238c9fa8-0aad-41ed-83f4-97be242c8f20 bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d 0
 
-# Enable auditing for "Object Access"
+# Audit blocked connections (event 5157), used to troubleshoot the firewall
 # https://learn.microsoft.com/en-us/windows/win32/fwp/auditing-and-logging
-auditpol /set /category:"Object Access" /success:disable /failure:enable
+# {0CCE9226-...} = "Filtering Platform Connection" (the GUID works in every display language)
+auditpol /set /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}" /success:disable /failure:enable
 
 ################################################
 ##### Tweaks
@@ -23,42 +24,8 @@ auditpol /set /category:"Object Access" /success:disable /failure:enable
 # References:
 # https://github.com/ChrisTitusTech/winutil/blob/main/config/tweaks.json
 
-# Remove widgets
-Stop-Process -Name Widgets
-Get-AppxPackage Microsoft.WidgetsPlatformRuntime -AllUsers | Remove-AppxPackage -AllUsers
-Get-AppxPackage MicrosoftWindows.Client.WebExperience -AllUsers | Remove-AppxPackage -AllUsers
-
 # Gray out the memory integrity UI and display the message This setting is managed by your administrator
 reg delete HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity /v "WasEnabledBy" /f
-
-################################################
-##### Disable Explorer Automatic Folder Discovery
-################################################
-
-# Previously detected folders
-$bags = \"HKCU:\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\Bags\"
-
-# Folder types lookup table
-$bagMRU = \"HKCU:\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\BagMRU\"
-
-# Flush Explorer view database
-Remove-Item -Path $bags -Recurse -Force
-Write-Host \"Removed $bags\"
-
-Remove-Item -Path $bagMRU -Recurse -Force
-Write-Host \"Removed $bagMRU\"
-
-# Every folder
-$allFolders = \"HKCU:\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\Bags\\AllFolders\\Shell\"
-
-if (!(Test-Path $allFolders)) {
-New-Item -Path $allFolders -Force
-Write-Host \"Created $allFolders\"
-}
-
-# Generic view
-New-ItemProperty -Path $allFolders -Name \"FolderType\" -Value \"NotSpecified\" -PropertyType String -Force
-Write-Host \"Set FolderType to NotSpecified\"
 
 ################################################
 ##### WSL
@@ -116,42 +83,21 @@ Invoke-WebRequest `
     -Uri "$downloadUrl" `
     -OutFile "$env:TEMP\$filename"
 
-# Extract zip
+# Extract zip into its own folder, so only these fonts get installed
+$FontFolder = "$env:TEMP\CascadiaMonoNerdFont"
 Expand-Archive `
     -LiteralPath "$env:TEMP\$filename" `
-    -DestinationPath "$env:TEMP"
+    -DestinationPath $FontFolder `
+    -Force
 
 # Install Nerd fonts
-$FontFolder = "$env:TEMP"
-$FontItem = Get-Item -Path $FontFolder
-$FontList = Get-ChildItem -Path "$FontItem\*" -Include ('*.fon', '*.otf', '*.ttc', '*.ttf')
+$FontList = Get-ChildItem -Path "$FontFolder\*" -Include ('*.fon', '*.otf', '*.ttc', '*.ttf')
 
 foreach ($Font in $FontList) {
     Write-Host 'Installing font -' $Font.BaseName
     Copy-Item $Font "C:\Windows\Fonts"
-    New-ItemProperty -Name $Font.BaseName -Path "HKLM:\Software\Microsoft\Windows NT\CurrentVersion\Fonts" -PropertyType string -Value $Font.name         
+    New-ItemProperty -Name $Font.BaseName -Path "HKLM:\Software\Microsoft\Windows NT\CurrentVersion\Fonts" -PropertyType string -Value $Font.name -Force
 }
-
-################################################
-##### Telemetry / Privacy enhancements (scheduled tasks only)
-################################################
-
-# References:
-# https://github.com/ChrisTitusTech/winutil/blob/main/config/tweaks.json#L1513
-
-# Disable scheduled tasks
-Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Application Experience" -TaskName "ProgramDataUpdater"
-Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Autochk" -TaskName "Proxy"
-Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Customer Experience Improvement Program" -TaskName "Consolidator"
-Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Customer Experience Improvement Program" -TaskName "UsbCeip"
-Disable-ScheduledTask -TaskPath "\Microsoft\Windows\DiskDiagnostic" -TaskName "Microsoft-Windows-DiskDiagnosticDataCollector"
-Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Feedback\Siuf" -TaskName "DmClient"
-Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Feedback\Siuf" -TaskName "DmClientOnScenarioDownload"
-Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Windows Error Reporting" -TaskName "QueueReporting"
-Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Application Experience" -TaskName "MareBackup"
-Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Application Experience" -TaskName "StartupAppTask"
-Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Application Experience" -TaskName "PcaPatchDbTask"
-Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Maps" -TaskName "MapsUpdateTask"
 
 ################################################
 ##### Install LGPO
@@ -178,46 +124,9 @@ Remove-Item "$env:USERPROFILE\lgpo\LGPO.zip"
 ##### Remove preinstaled apps
 ################################################
 
-# References:
-# https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services#17-preinstalled-apps
-
-$apps = "Microsoft.BingNews", `
-    "Microsoft.BingWeather", `
-    "Microsoft.BingFinance", `
-    "Microsoft.BingSports", `
-    "9E2F88E3.Twitter", `
-    "Microsoft.Office.Sway", `
-    "Microsoft.Office.OneNote", `
-    "Microsoft.MicrosoftOfficeHub", `
-    "Microsoft.SkypeApp", `
-    "Microsoft.MicrosoftStickyNotes", `
-    "SpotifyAB.SpotifyMusic", `
-    "Microsoft.MicrosoftSolitaireCollection", `
-    "Disney.37853FC22B2CE", `
-    "Clipchamp.Clipchamp", `
-    "Microsoft.Getstarted", `
-    "Microsoft.WindowsMaps", `
-    "Microsoft.YourPhone", `
-    "MicrosoftTeams", `
-    "Microsoft.Teams", `
-    "Microsoft.WindowsFeedbackHub", `
-    "MicrosoftCorporationII.QuickAssist", `
-    "Microsoft.WindowsCamera", `
-    "Microsoft.Todos", `
-    "Microsoft.ZuneMusic", `
-    "Microsoft.ZuneVideo", `
-    "Microsoft.PowerAutomateDesktop", `
-    "Microsoft.People", `
-    "Microsoft.WindowsAlarms", `
-    "Microsoft.windowscommunicationsapps", `
-    "Microsoft.StorePurchaseApp", `
-    "Microsoft.WindowsSoundRecorder", `
-    "Microsoft.OutlookForWindows"
-
-foreach ($app in $apps) {
-    Get-AppxProvisionedPackage -Online | Where-Object { $_.PackageName -Like "$app" } | ForEach-Object { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName }
-    Get-AppxPackage $app | Remove-AppxPackage -AllUsers
-}
+# Preinstalled Store apps (and widgets) are removed by scripts\enforce.ps1, which runs at the end
+# of this script and again at every startup, so apps that updates bring back are removed again.
+# Edit $RemoveApps in scripts\enforce.ps1 to change the list.
 
 # Uninstall OneDrive / Cortana apps
 $apps = "onedrive", "cortana"
@@ -241,6 +150,16 @@ Remove-Item -Force "$env:USERPROFILE\OneDrive"
 
 [Environment]::SetEnvironmentVariable('POWERSHELL_TELEMETRY_OPTOUT', 'true', 'Machine')
 
+# Disable winget telemetry (only when winget has no settings file yet, to keep existing settings)
+$wingetSettings = "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\settings.json"
+if (-not (Test-Path $wingetSettings)) {
+    New-Item -Path (Split-Path $wingetSettings) -ItemType Directory -Force | Out-Null
+    [IO.File]::WriteAllText($wingetSettings, '{ "telemetry": { "disable": true } }')   # UTF-8 without BOM
+}
+elseif ((Get-Content $wingetSettings -Raw) -notmatch '"telemetry"') {
+    Write-Warning "Add `"telemetry`": { `"disable`": true } to $wingetSettings (winget settings)"
+}
+
 # Install packages in a non-admin powershell
 winget install -e --source winget --id Microsoft.PowerShell
 winget install -e --source winget --id Microsoft.VCRedist.2013.x64
@@ -258,32 +177,37 @@ winget install -e --source winget --id Brave.Brave
 # Git and Github Desktop
 winget install -e --source winget --id Git.Git
 winget install -e --source winget --id GitHub.GitHubDesktop
-[Environment]::SetEnvironmentVariable("Path", $env:Path + ";C:/Program Files/Git/bin", "Machine")
+# Read and write the raw value, so %SystemRoot%-style entries and the REG_EXPAND_SZ type are kept
+$environmentKey = "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
+$machinePath = (Get-Item -Path $environmentKey).GetValue("Path", "", "DoNotExpandEnvironmentNames")
+if ($machinePath -notlike "*C:\Program Files\Git\bin*") {
+    Set-ItemProperty -Path $environmentKey -Name "Path" -Type ExpandString -Value ($machinePath.TrimEnd(';') + ";C:\Program Files\Git\bin")
+}
 
 # Gaming
 winget install -e --source winget --id Valve.Steam
 winget install -e --source winget --id EpicGames.EpicGamesLauncher
 winget install -e --source winget --id GOG.Galaxy
-winget install -e --source winget --id Playnite.Playnite
+# winget install -e --source winget --id Playnite.Playnite
 
 # Playstation
 # winget install -e --source winget --id PlayStation.PSRemotePlay
 # winget install -e --source winget --id PlayStation.PSPlus
 
 # Emulators
-winget install -e --source winget --id Stenzek.DuckStation
-winget install -e --source winget --id PCSX2Team.PCSX2
+# winget install -e --source winget --id Stenzek.DuckStation
+# winget install -e --source winget --id PCSX2Team.PCSX2
 
 # VR
 winget install -e --source winget --id VirtualDesktop.Streamer
 winget install -e --source winget --id Zagrios.BSManager
-# winget install -e --source winget --id Meta.Oculus
+winget install -e --source winget --id Meta.Oculus
 # winget install 9PCNZPD0ZW44 --accept-source-agreements --accept-package-agreements # Mixed Reality Link
-# winget install -e --source winget --id SideQuestVR.SideQuest
+winget install -e --source winget --id SideQuestVR.SideQuest
 # Download ADB drivers: https://developer.oculus.com/downloads/package/oculus-adb-drivers/
 
 # Hardware support
-winget install -e --source winget --id SteelSeries.GG
+# winget install -e --source winget --id SteelSeries.GG
 
 # Install Windows HDR Calibration
 winget install 9N7F2SM5D1LR --accept-source-agreements --accept-package-agreements
@@ -391,7 +315,7 @@ winget install -e --source winget --id Microsoft.DotNet.DesktopRuntime.10
 ################################################
 
 # Install Syncthing
-winget install -e --id Syncthing.Syncthing
+# winget install -e --id Syncthing.Syncthing
 
 # Autostart syncthing
 # $action = New-ScheduledTaskAction -Execute "$env:USERPROFILE\apps\syncthing\syncthing.exe" -Argument "--no-console --no-browser"
@@ -465,6 +389,37 @@ $Key = 'HKCU\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell'
 & $RegExe Delete "$Key\Bags" /f
 
 ################################################
+##### Disable Explorer Automatic Folder Discovery
+################################################
+
+# Runs after the Downloads block above, which deletes the same Bags key
+
+# Previously detected folders
+$bags = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags"
+
+# Folder types lookup table
+$bagMRU = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\BagMRU"
+
+# Flush Explorer view database
+Remove-Item -Path $bags -Recurse -Force -ErrorAction SilentlyContinue
+Write-Host "Removed $bags"
+
+Remove-Item -Path $bagMRU -Recurse -Force -ErrorAction SilentlyContinue
+Write-Host "Removed $bagMRU"
+
+# Every folder
+$allFolders = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell"
+
+if (!(Test-Path $allFolders)) {
+    New-Item -Path $allFolders -Force
+    Write-Host "Created $allFolders"
+}
+
+# Generic view
+New-ItemProperty -Path $allFolders -Name "FolderType" -Value "NotSpecified" -PropertyType String -Force
+Write-Host "Set FolderType to NotSpecified"
+
+################################################
 ##### Apply local group policies
 ################################################
 
@@ -478,32 +433,38 @@ $Key = 'HKCU\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell'
 New-Item -Path $env:USERPROFILE\lgpo\backup -ItemType directory
 & "$env:USERPROFILE\lgpo\LGPO.exe" /b "$env:USERPROFILE\lgpo\backup"
 
-# Create policies directories
-New-Item -Path $env:USERPROFILE\lgpo\policies -ItemType directory
-New-Item -Path $env:USERPROFILE\lgpo\policies\Machine -ItemType directory
-New-Item -Path $env:USERPROFILE\lgpo\policies\User -ItemType directory
+# Install the policies, the inbound firewall rules and the scheduled task \windows-11\Enforce
+# to C:\ProgramData\windows-11, then apply everything once (LGPO import, firewall rules,
+# scheduled tasks, app removal). The task re-applies it at every startup and daily.
+# Uses the files of this checkout when setup.ps1 runs from one, otherwise downloads them.
+$installEnforce = if ($PSScriptRoot -and (Test-Path "$PSScriptRoot\scripts\install-enforce.ps1")) {
+    "$PSScriptRoot\scripts\install-enforce.ps1"
+}
+else {
+    Invoke-WebRequest `
+        -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/scripts/install-enforce.ps1" `
+        -OutFile "$env:USERPROFILE\scripts\install-enforce.ps1"
+    "$env:USERPROFILE\scripts\install-enforce.ps1"
+}
+& $installEnforce -LgpoPath "$env:USERPROFILE\lgpo\LGPO.exe"
 
-# Download policies
-Invoke-WebRequest `
-    -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/policies/machine.txt" `
-    -OutFile "$env:USERPROFILE\lgpo\policies\machine.txt"
+# Update user policies (computer policies were refreshed by enforce.ps1)
+gpupdate /target:user /force
 
-Invoke-WebRequest `
-    -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/policies/user.txt" `
-    -OutFile "$env:USERPROFILE\lgpo\policies\user.txt"
+################################################
+##### BitLocker (XTS-AES 256-bit, TPM, recovery passwords on paper)
+################################################
 
-# Build policy files
-& "$env:USERPROFILE\lgpo\LGPO.exe" `
-    /r "$env:USERPROFILE\lgpo\policies\machine.txt" `
-    /w "$env:USERPROFILE\lgpo\policies\Machine\registry.pol"
-
-& "$env:USERPROFILE\lgpo\LGPO.exe" `
-    /r "$env:USERPROFILE\lgpo\policies\user.txt" `
-    /w "$env:USERPROFILE\lgpo\policies\User\registry.pol"
-
-# Import settings from policy files
-& "$env:USERPROFILE\lgpo\LGPO.exe" `
-    /g "$env:USERPROFILE\lgpo\policies"
-
-# Update computer and user policies
-gpupdate /force
+# The BitLocker policies above must be applied first.
+# Run enable-bitlocker.ps1 a second time once C: has finished encrypting,
+# so the data drives get encrypted with auto-unlock too.
+$enableBitLocker = if ($PSScriptRoot -and (Test-Path "$PSScriptRoot\scripts\enable-bitlocker.ps1")) {
+    "$PSScriptRoot\scripts\enable-bitlocker.ps1"
+}
+else {
+    Invoke-WebRequest `
+        -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/scripts/enable-bitlocker.ps1" `
+        -OutFile "$env:USERPROFILE\scripts\enable-bitlocker.ps1"
+    "$env:USERPROFILE\scripts\enable-bitlocker.ps1"
+}
+& $enableBitLocker
