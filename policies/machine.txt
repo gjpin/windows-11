@@ -1,4 +1,4 @@
-﻿; ----------------------------------------------------------------------
+; ----------------------------------------------------------------------
 ; Windows Restricted Traffic Limited Functionality Baseline
 ; https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services
 ; ----------------------------------------------------------------------
@@ -93,11 +93,11 @@ SOFTWARE\Policies\Microsoft\Windows Defender\Spynet
 SpynetReporting
 DWORD:1
 
-; Send safe samples automatically, ask before sending files that may contain personal data (0 prompt, 1 safe samples, 2 never, 3 all)
+; Always prompt before sending samples to Microsoft (0 prompt, 1 safe samples, 2 never, 3 all)
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\Spynet
 SubmitSamplesConsent
-DWORD:1
+DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows Mail
@@ -208,11 +208,13 @@ SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
 LetAppsSyncWithDevices
 DWORD:2
 
+; [Enterprise/Education only]
 Computer
 SOFTWARE\Policies\Microsoft\Windows\CloudContent
 DisableSoftLanding
 DWORD:1
 
+; [Enterprise/Education only]
 Computer
 SOFTWARE\Policies\Microsoft\Windows\CloudContent
 DisableWindowsConsumerFeatures
@@ -223,6 +225,7 @@ SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\Explorer\AutoComplete
 AutoSuggest
 SZ:no
 
+; [Enterprise/Education only] (0 is clamped to 1 on Pro; DiagTrack service is disabled below)
 Computer
 SOFTWARE\Policies\Microsoft\Windows\DataCollection
 AllowTelemetry
@@ -386,7 +389,7 @@ DWORD:1
 Computer
 SOFTWARE\Policies\Microsoft\WindowsFirewall\FirewallRules
 {0DE40C8E-C126-4A27-9371-A27DAB1039F7}
-SZ:v2.25|Action=Block|Active=TRUE|Dir=Out|Protocol=6|App=%windir%\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe|Name=Block outbound Windows Search|
+SZ:v2.25|Action=Block|Active=TRUE|Dir=Out|App=%windir%\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe|Name=Block outbound Windows Search|
 
 ; 4 = Store apps update automatically (2 would turn automatic updates off)
 Computer
@@ -394,11 +397,11 @@ SOFTWARE\Policies\Microsoft\WindowsStore
 AutoDownload
 DWORD:4
 
-; 1 = policy Disabled: Store apps keep working (0 would block every Store app; Enterprise/Education only)
+; [Enterprise/Education only] 0 = allow Store apps to launch and update (1 blocks all Store apps on Enterprise/Education)
 Computer
 SOFTWARE\Policies\Microsoft\WindowsStore
 DisableStoreApps
-DWORD:1
+DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications
@@ -455,6 +458,7 @@ SOFTWARE\Policies\Microsoft\Edge
 PasswordManagerEnabled
 DWORD:0
 
+; [Domain/MDM only]
 Computer
 SOFTWARE\Policies\Microsoft\Edge
 HideFirstRunExperience
@@ -465,16 +469,19 @@ DWORD:1
 ; SmartScreenEnabled
 ; DWORD:0
 
+; [Domain/MDM only]
 Computer
 SOFTWARE\Policies\Microsoft\Edge
 NewTabPageLocation
 SZ:about:blank
 
+; [Domain/MDM only] 4 = open RestoreOnStartupURLs (5 would open New Tab Page and ignore RestoreOnStartupURLs)
 Computer
 SOFTWARE\Policies\Microsoft\Edge
 RestoreOnStartup
-DWORD:5
+DWORD:4
 
+; [Domain/MDM only]
 Computer
 SOFTWARE\Policies\Microsoft\Edge\RestoreOnStartupURLs
 1
@@ -500,6 +507,7 @@ SOFTWARE\Policies\Microsoft\Edge
 ExperimentationAndConfigurationServiceControl
 DWORD:0
 
+; [Enterprise/Education only]
 Computer
 SOFTWARE\Policies\Microsoft\Windows\DataCollection
 DisableOneSettingsDownloads
@@ -525,6 +533,7 @@ SOFTWARE\Microsoft\Windows\CurrentVersion\Dsh
 AllowNewsAndInterests
 DWORD:0
 
+; [Enterprise/Education only]
 Computer
 SOFTWARE\Policies\Microsoft\Windows\CloudContent
 DisableCloudOptimizedContent
@@ -570,6 +579,7 @@ SOFTWARE\Policies\Microsoft\Edge
 EdgeShoppingAssistantEnabled
 DWORD:0
 
+; [Domain/MDM only]
 Computer
 SOFTWARE\Policies\Microsoft\Edge
 DefaultSearchProviderEnabled
@@ -580,30 +590,23 @@ SOFTWARE\Policies\Microsoft\Edge
 NewTabPageSearchBox
 SZ:redirect
 
+; [Domain/MDM only]
 Computer
 SOFTWARE\Policies\Microsoft\Edge
 DefaultSearchProviderKeyword
 SZ:google.com
 
+; [Domain/MDM only]
 Computer
 SOFTWARE\Policies\Microsoft\Edge
 DefaultSearchProviderName
 SZ:Google
 
+; [Domain/MDM only]
 Computer
 SOFTWARE\Policies\Microsoft\Edge
 DefaultSearchProviderSearchURL
 SZ:https://www.google.com/search?q={searchTerms}
-
-Computer
-SOFTWARE\Policies\Microsoft\Edge
-DefaultSearchProviderSuggestURL
-SZ:https://www.google.com/complete/search?output=chrome&q={searchTerms}
-
-Computer
-SOFTWARE\Policies\Microsoft\Edge
-DefaultSearchProviderImageURL
-SZ:https://www.google.com/searchbyimage/upload
 
 Computer
 SOFTWARE\Policies\Microsoft\Edge
@@ -1068,11 +1071,11 @@ SOFTWARE\Policies\Microsoft\Edge
 AutofillSettings
 SZ:[{"url_pattern":"*","blocked_types":["all"]}]
 
-; WebView2 apps: configurations only, no experiments (browser policies do not apply to WebView2)
+; WebView2 apps: disable Experimentation and Configuration Service (0 = RestrictedMode; browser policies do not apply to WebView2)
 Computer
 SOFTWARE\Policies\Microsoft\Edge\WebView2
 ExperimentationAndConfigurationServiceControl
-DWORD:1
+DWORD:0
 
 ; ----------------------------------------------------------------------
 ; Windows security baseline
@@ -1139,11 +1142,11 @@ SOFTWARE\Policies\Microsoft\Biometrics\FacialFeatures
 EnhancedAntiSpoofing
 DWORD:1
 
-; Set cloud protection level to High blocking
+; Set cloud protection level to Default (0 = default, 2 = high; avoids false positives / stalls on local dev builds and VR mods)
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\MpEngine
 MpCloudBlockLevel
-DWORD:2
+DWORD:0
 
 ; Disables Windows Game Recording and Broadcasting
 ; Computer
@@ -1404,10 +1407,11 @@ SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC
 RpcUseNamedPipeProtocol
 DWORD:0
 
+; 1 = enforce RPC authentication for outgoing named-pipe connections (0 disables auth on workgroup PCs)
 Computer
 SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC
 RpcAuthentication
-DWORD:0
+DWORD:1
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC
@@ -1523,11 +1527,11 @@ SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings\WinHttp
 DisableWpad
 DWORD:1
 
-; Defender: let the cloud hold unknown files up to 50 s, turn warn verdicts into blocks
+; Defender: limit extended cloud timeout to 10 s (20 s total max, avoids long dev/mod stalls), turn warn verdicts into blocks
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\MpEngine
 MpBafsExtendedTimeout
-DWORD:50
+DWORD:10
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\NIS
@@ -1591,9 +1595,15 @@ SOFTWARE\Policies\Microsoft\Windows Defender\Scan
 QuickScanIncludeExclusions
 DWORD:1
 
+; Disable local Event ID 2011 bursts for dropped dynamic signatures and disable Defender Watson telemetry
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\Reporting
 EnableDynamicSignatureDroppedEventReporting
+DWORD:0
+
+Computer
+SOFTWARE\Policies\Microsoft\Windows Defender\Reporting
+DisableGenericRePorts
 DWORD:1
 
 Computer
@@ -1768,7 +1778,7 @@ SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\SystemGuard
 Enabled
 DWORD:1
 
-; Enable Windows Defender Credential Guard (Enterprise/Education only; no effect on Pro; 1 = with UEFI lock)
+; [Enterprise/Education only] Enable Windows Defender Credential Guard (1 = with UEFI lock; unsupported on Pro)
 Computer
 SYSTEM\CurrentControlSet\Control\Lsa
 LsaCfgFlags
@@ -1808,13 +1818,14 @@ SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile
 EnableFirewall
 DWORD:1
 
-; Shield up mode
+; Allow GPO inbound exceptions on all profiles (apps are scoped to -Profile Private in firewall-rules-inbound.ps1,
+; so Public/Domain only permit explicit GPO Core Networking rules for DHCP/ICMPv6; local rules remain blocked via AllowLocalPolicyMerge=0)
 ; https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gpfas/6cf61752-2522-4f83-864c-71357a1249db
 
 Computer
 SOFTWARE\Policies\Microsoft\WindowsFirewall\DomainProfile
 DoNotAllowExceptions
-DWORD:1
+DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile
@@ -1824,7 +1835,7 @@ DWORD:0
 Computer
 SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile
 DoNotAllowExceptions
-DWORD:1
+DWORD:0
 
 ; Disable unicast responses to multicast and broadcast traffic
 ; https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gpfas/ce0afeb1-d9fb-4e8c-b797-22991ebd6658
@@ -2164,7 +2175,7 @@ SOFTWARE\Microsoft\SQMClient\Windows
 CEIPEnable
 DWORD:0
 
-; Disable telemetry
+; [Enterprise/Education only] Disable telemetry (0 is clamped to 1 on Pro; DiagTrack service is disabled above)
 Computer
 SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection
 AllowTelemetry
@@ -2502,22 +2513,28 @@ SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
 LetAppsAccessForegroundText
 DWORD:2
 
-; Agent connectors (MCP): 2 = force disabled
+; [Enterprise/Education only] Agent connectors (MCP): 2 = force disabled
 Computer
 SOFTWARE\Policies\Microsoft\Windows\WindowsAI
 ConfigureAgentConnectors
 DWORD:2
 
+; [Enterprise/Education only] (enforce.ps1 removes Microsoft.Copilot on Pro)
 Computer
 SOFTWARE\Policies\Microsoft\Windows\WindowsAI
 RemoveMicrosoftCopilotApp
 DWORD:1
 
-; Edge Update must not install the unified Copilot app
-; May be ignored on PCs that are not domain joined; the EdgeUpdateDev\IsEnrolledToDomain value above helps
+; [Domain/MDM only] Edge Update must not install or update the unified Copilot app (EdgeUpdateDev\IsEnrolledToDomain above helps on standalone PCs)
 Computer
 SOFTWARE\Policies\Microsoft\EdgeUpdate
 Install{C50565E9-CCCF-44B4-BA15-5AC5C6569197}
+DWORD:0
+
+; [Domain/MDM only]
+Computer
+SOFTWARE\Policies\Microsoft\EdgeUpdate
+Update{C50565E9-CCCF-44B4-BA15-5AC5C6569197}
 DWORD:0
 
 ; Copilot app: no browsing and no actions on the user's behalf
@@ -2531,12 +2548,13 @@ SOFTWARE\Policies\Microsoft\Copilot
 BrowsingEnabled
 DWORD:0
 
-; No Microsoft 365 Copilot pin prompt, no Get Started app
+; [Enterprise/Education only] No Microsoft 365 Copilot pin prompt, no Get Started app (enforce.ps1 removes Microsoft.Getstarted on Pro)
 Computer
 SOFTWARE\Policies\Microsoft\Windows\CloudContent
 DisableCopilotPinScreen
 DWORD:1
 
+; [Enterprise/Education only]
 Computer
 SOFTWARE\Policies\Microsoft\Windows\CloudContent
 DisableGetStarted
@@ -2661,12 +2679,6 @@ DWORD:0
 ; Misc
 ; ----------------------------------------------------------------------
 
-; Disable widgets
-Computer
-SOFTWARE\Policies\Microsoft\Windows
-AllowWidgets
-DWORD:0
-
 ; Enable potentially unwanted apps protection
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender
@@ -2689,12 +2701,6 @@ DWORD:0
 Computer
 SOFTWARE\Microsoft\Windows Search\Gather\Windows\SystemIndex
 RespectPowerModes
-DWORD:1
-
-; Windows update - Include recommended updates
-Computer
-SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update
-IncludeRecommendedUpdates
 DWORD:1
 
 ; Disable Windows Search (indexing) service
@@ -2752,7 +2758,7 @@ SOFTWARE\Policies\Microsoft\Dsh
 AllowNewsAndInterests
 DWORD:0
 
-; Turn off cloud consumer account state content
+; [Enterprise/Education only] Turn off cloud consumer account state content
 ; https://admx.help/?Category=Windows_11_2022&Policy=Microsoft.Policies.CloudContent::DisableConsumerAccountStateContent
 Computer
 SOFTWARE\Policies\Microsoft\Windows\CloudContent
@@ -2816,12 +2822,6 @@ SOFTWARE\Microsoft\PolicyManager\default\Settings\AllowYourAccount
 Value
 DWORD:0
 
-; Disable grouping in Downloads directory
-Computer
-SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FolderTypes\{885a186e-a440-4ada-812b-db871b942259}\TopViews\{00000000-0000-0000-0000-000000000000}
-GroupBy
-SZ:
-
 ; Enable sudo in inline mode (both values: 0 off, 1 new window, 2 input disabled, 3 inline; the effective mode is the lower one)
 Computer
 SOFTWARE\Policies\Microsoft\Windows\Sudo
@@ -2851,11 +2851,6 @@ DWORD:3
 
 Computer
 SYSTEM\CurrentControlSet\Services\StorSvc
-Start
-DWORD:3
-
-Computer
-SYSTEM\CurrentControlSet\Services\UsoSvc
 Start
 DWORD:3
 
@@ -2897,7 +2892,7 @@ DWORD:1
 ; https://learn.microsoft.com/en-us/windows/configuration/start/policy-settings
 ; ----------------------------------------------------------------------
 
-; Start: hide Recommended, recommended websites and Most used apps (2 = hide)
+; [Enterprise/Education only] Start: hide Recommended, recommended websites and Most used apps (2 = hide)
 Computer
 SOFTWARE\Policies\Microsoft\Windows\Explorer
 HideRecommendedSection
@@ -2989,11 +2984,16 @@ SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
 ExcludeWUDriversInQualityUpdate
 DWORD:1
 
-; No Insider preview builds (1 = policy Disabled; 2 would enable a preview channel)
+; Disable Insider preview builds completely (ManagePreviewBuilds=1 enables policy; 0 = disable preview builds, 1 = opt out after next release, 2 = enable)
+Computer
+SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+ManagePreviewBuilds
+DWORD:1
+
 Computer
 SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
 ManagePreviewBuildsPolicyValue
-DWORD:1
+DWORD:0
 
 ; ----------------------------------------------------------------------
 ; BitLocker
@@ -3029,7 +3029,9 @@ SOFTWARE\Policies\Microsoft\FVE
 FDVEncryptionType
 DWORD:1
 
-; Startup: TPM only (UseTPM 2 = allow; no PIN, no startup key), no BitLocker without a TPM
+; Startup: allow TPM (UseTPM=2) and TPM+PIN (UseTPMPIN=2), no BitLocker without a TPM.
+; enable-bitlocker.ps1 uses TPM+PIN by default (or -TpmOnly for a gaming HTPC).
+; For strict GPO-enforced TPM+PIN only (forbidding TPM-only), set UseTPM=0 and UseTPMPIN=1.
 Computer
 SOFTWARE\Policies\Microsoft\FVE
 UseAdvancedStartup
@@ -3048,7 +3050,7 @@ DWORD:2
 Computer
 SOFTWARE\Policies\Microsoft\FVE
 UseTPMPIN
-DWORD:0
+DWORD:2
 
 Computer
 SOFTWARE\Policies\Microsoft\FVE

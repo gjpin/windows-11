@@ -1,4 +1,4 @@
-﻿; ----------------------------------------------------------------------
+; ----------------------------------------------------------------------
 ; Windows Restricted Traffic Limited Functionality Baseline
 ; https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services
 ; ----------------------------------------------------------------------
@@ -43,11 +43,13 @@ Software\Policies\Microsoft\Internet Explorer\TabbedBrowsing
 NewTabPageShow
 DWORD:0
 
+; [Enterprise/Education only]
 User
 Software\Policies\Microsoft\Windows\CloudContent
 DisableTailoredExperiencesWithDiagnosticData
 DWORD:1
 
+; [Enterprise/Education only]
 User
 SOFTWARE\Policies\Microsoft\Windows\CloudContent
 DisableWindowsSpotlightFeatures
@@ -78,7 +80,7 @@ DWORD:1
 ; https://learn.microsoft.com/en-us/windows/security/threat-protection/windows-security-configuration-framework/windows-security-baselines
 ; ----------------------------------------------------------------------
 
-; Do not suggest third-party content in Windows spotlight
+; [Enterprise/Education only] Do not suggest third-party content in Windows spotlight
 User
 SOFTWARE\Policies\Microsoft\Windows\CloudContent
 DisableThirdPartySuggestions
@@ -274,12 +276,6 @@ SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer
 ShowFrequent
 DWORD:0
 
-; Disable desktop icons
-User
-SOFTWARE\Policies\Microsoft\Windows\Personalization
-NoDesktopIcons
-DWORD:1
-
 ; Disable Microsoft account notification (security center)
 User
 SOFTWARE\Microsoft\Windows Security Health\State
@@ -322,7 +318,7 @@ SOFTWARE\Policies\Microsoft\Windows\Explorer
 HideCopilotButton
 DWORD:1
 
-; Disallow Diagnostic Data
+; [Enterprise/Education only] Disallow Diagnostic Data (0 is clamped to 1 on Pro; DiagTrack service is disabled in machine.txt)
 User
 Software\Policies\Microsoft\Windows\DataCollection
 AllowTelemetry

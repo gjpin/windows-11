@@ -45,12 +45,13 @@ foreach ($check in $checks) {
 
     if ($LgpoPath) {
         $pol = Join-Path ([System.IO.Path]::GetTempPath()) ("lint-" + [guid]::NewGuid().ToString() + ".pol")
-        & $LgpoPath /r $check.Path /w $pol | Out-Null
+        $lgpoOutput = & $LgpoPath /r $check.Path /w $pol 2>&1
         $exitCode = $LASTEXITCODE
         Remove-Item -LiteralPath $pol -ErrorAction SilentlyContinue
         if ($exitCode -ne 0) {
             $failed = $true
             Write-Host "ERROR LGPO.exe /r failed for $(Split-Path -Leaf $check.Path) (exit code $exitCode)" -ForegroundColor Red
+            if ($lgpoOutput) { $lgpoOutput | ForEach-Object { Write-Host "      $_" -ForegroundColor Red } }
         }
     }
 }

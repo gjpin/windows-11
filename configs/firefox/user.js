@@ -178,7 +178,7 @@ user_pref("browser.ml.linkPreview.enabled", false);
 /** FULLSCREEN NOTICE ***/
 user_pref("full-screen-api.transition-duration.enter", "0 0");
 user_pref("full-screen-api.transition-duration.leave", "0 0");
-user_pref("full-screen-api.warning.timeout", 0);
+user_pref("full-screen-api.warning.timeout", 1500);
 
 /** URL BAR ***/
 user_pref("browser.urlbar.trending.featureGate", false);
@@ -227,12 +227,6 @@ user_pref("mousewheel.default.delta_multiplier_y", 300); // 250-400; adjust this
 // visit https://github.com/yokoffing/Betterfox/wiki/Optional-Hardening
 // Enter your personal overrides below this line:
 
-// Disable experiments
-user_pref("experiments.supported", false);
-user_pref("experiments.enabled", false);
-user_pref("experiments.manifest.uri", "");
-user_pref("network.allow-experiments", false);
-
 // Always use Downloads directory
 user_pref("browser.download.useDownloadDir", true);
 user_pref("browser.download.always_ask_before_handling_new_types", false);
@@ -245,11 +239,14 @@ user_pref("general.autoScroll", true);
 
 // ---- Added on top of Betterfox for this setup (no AI, no telemetry, no sponsored content) ----
 
-// Telemetry not covered by Betterfox
+// Telemetry and region pings not covered by Betterfox (captive portal detection kept enabled)
 user_pref("browser.crashReports.unsubmittedCheck.autoSubmit2", false);
 user_pref("toolkit.telemetry.user_characteristics_ping.opt-out", true);
 user_pref("browser.newtabpage.activity-stream.telemetry.privatePing.enabled", false);
 user_pref("browser.search.serpEventTelemetryCategorization.enabled", false);
+user_pref("dom.private-attribution.submission.enabled", false);
+user_pref("browser.region.update.enabled", false);
+user_pref("browser.region.network.url", "");
 
 // Firefox Suggest / Merino results in the address bar
 user_pref("browser.urlbar.quicksuggest.online.enabled", false);

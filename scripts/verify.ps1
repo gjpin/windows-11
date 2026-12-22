@@ -29,21 +29,51 @@ function Get-LiveValue {
     param([string]$Hive, $Entry)
     $item = Get-Item -LiteralPath "Registry::$Hive\$($Entry.Key)" -ErrorAction SilentlyContinue
     if (-not $item) { return $null }
-    return $item.GetValue($Entry.Name, $null, 'DoNotExpandEnvironmentNames')
+    $value = $item.GetValue($Entry.Name, $null, 'DoNotExpandEnvironmentNames')
+    if ($null -eq $value) { return $null }
+    return [pscustomobject]@{
+        Value = $value
+        Kind  = [string]$item.GetValueKind($Entry.Name)
+    }
 }
 
 function Test-Entry {
     param($Entry, $Actual)
     switch ($Entry.Type) {
         'DWORD' {
-            if ($null -eq $Actual) { return $false }
+            if ($null -eq $Actual -or $Actual.Kind -ne 'DWord') { return $false }
             try {
-                $unsigned = [BitConverter]::ToUInt32([BitConverter]::GetBytes([int32]$Actual), 0)
+                $unsigned = [BitConverter]::ToUInt32([BitConverter]::GetBytes([int32]$Actual.Value), 0)
                 return $unsigned -eq [uint32]$Entry.Data
             }
             catch { return $false }
         }
-        { $_ -in 'SZ', 'EXSZ' } { return ($null -ne $Actual) -and ([string]$Actual -ceq $Entry.Data) }
+        'QWORD' {
+            if ($null -eq $Actual -or $Actual.Kind -ne 'QWord') { return $false }
+            try {
+                $unsigned = [BitConverter]::ToUInt64([BitConverter]::GetBytes([int64]$Actual.Value), 0)
+                return $unsigned -eq [uint64]$Entry.Data
+            }
+            catch { return $false }
+        }
+        'SZ' {
+            if ($null -eq $Actual -or $Actual.Kind -ne 'String') { return $false }
+            return [string]$Actual.Value -ceq (ConvertFrom-LgpoString $Entry.Data)
+        }
+        'EXSZ' {
+            if ($null -eq $Actual -or $Actual.Kind -ne 'ExpandString') { return $false }
+            return [string]$Actual.Value -ceq (ConvertFrom-LgpoString $Entry.Data)
+        }
+        'MULTISZ' {
+            if ($null -eq $Actual -or $Actual.Kind -ne 'MultiString') { return $false }
+            $expectedParts = @($Entry.Data -split '\\0' | ForEach-Object { ConvertFrom-LgpoString $_ })
+            $actualParts = @($Actual.Value)
+            if ($expectedParts.Count -ne $actualParts.Count) { return $false }
+            for ($idx = 0; $idx -lt $expectedParts.Count; $idx++) {
+                if ([string]$actualParts[$idx] -cne [string]$expectedParts[$idx]) { return $false }
+            }
+            return $true
+        }
         'DELETE' { return $null -eq $Actual }
         default { return $null }   # not checked
     }
@@ -66,7 +96,7 @@ foreach ($file in @(@{ Path = $MachinePath; Hive = 'HKEY_LOCAL_MACHINE' }, @{ Pa
                 Where    = "$($entry.File):$($entry.Line)"
                 Value    = "$($file.Hive -replace 'HKEY_LOCAL_MACHINE','HKLM' -replace 'HKEY_CURRENT_USER','HKCU')\$($entry.Key)\$($entry.Name)"
                 Expected = $entry.Action
-                Actual   = if ($null -eq $actual) { '<missing>' } else { [string]$actual }
+                Actual   = if ($null -eq $actual) { '<missing>' } else { "$($actual.Kind):$($actual.Value)" }
             })
         }
     }

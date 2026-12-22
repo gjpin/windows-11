@@ -1,12 +1,35 @@
+#Requires -RunAsAdministrator
+[CmdletBinding()]
+param(
+    # Pass -BitLockerTpmOnly on a gaming HTPC (TPM without pre-boot PIN); normal PCs/laptops use TPM+PIN
+    [switch]$BitLockerTpmOnly
+)
+
 ################################################
 ##### General
 ################################################
 
+# Disable PowerShell, .NET and winget telemetry before running any package installs
+[Environment]::SetEnvironmentVariable('POWERSHELL_TELEMETRY_OPTOUT', 'true', 'Machine')
+[Environment]::SetEnvironmentVariable('DOTNET_CLI_TELEMETRY_OPTOUT', 'true', 'Machine')
+$env:POWERSHELL_TELEMETRY_OPTOUT = 'true'
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = 'true'
+
+# Disable winget telemetry (only when winget has no settings file yet, to keep existing settings)
+$wingetSettings = "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\settings.json"
+if (-not (Test-Path -LiteralPath $wingetSettings)) {
+    New-Item -Path (Split-Path -Parent $wingetSettings) -ItemType Directory -Force | Out-Null
+    [IO.File]::WriteAllText($wingetSettings, '{ "telemetry": { "disable": true } }')   # UTF-8 without BOM
+}
+elseif ((Get-Content -LiteralPath $wingetSettings -Raw) -notmatch '"telemetry"') {
+    Write-Warning "Add `"telemetry`": { `"disable`": true } to $wingetSettings (winget settings)"
+}
+
 # Create user directories
-New-Item -Path $env:USERPROFILE\apps -ItemType directory
-New-Item -Path $env:USERPROFILE\scripts -ItemType directory
-New-Item -Path $env:USERPROFILE\src -ItemType directory
-New-Item -Path $env:USERPROFILE\.ssh -ItemType directory
+New-Item -Path $env:USERPROFILE\apps -ItemType Directory -Force | Out-Null
+New-Item -Path $env:USERPROFILE\scripts -ItemType Directory -Force | Out-Null
+New-Item -Path $env:USERPROFILE\src -ItemType Directory -Force | Out-Null
+New-Item -Path $env:USERPROFILE\.ssh -ItemType Directory -Force | Out-Null
 
 # Disallow wake timers
 powercfg /setdcvalueindex scheme_current 238c9fa8-0aad-41ed-83f4-97be242c8f20 bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d 0
@@ -31,17 +54,9 @@ reg delete HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\Hyperviso
 ##### WSL
 ################################################
 
-# Install WSL without distro
+# Enable WSL features without installing a distro yet (distro install requires a reboot first;
+# see the optional post-reboot WSL step in README.md)
 wsl --install --no-distribution
-
-# Install Arch Linux in WSL
-wsl --install archlinux
-
-# Install WSL with Ubuntu 24.04
-# wsl --install Ubuntu-24.04
-
-# Install AlmaLinux 9 WSL2 distro
-# winget install 9P5RWLM70SN9 --accept-source-agreements --accept-package-agreements
 
 ################################################
 ##### Powershell
@@ -54,17 +69,24 @@ wsl --install archlinux
 # Change powershell execution policy to RemoteSigned (already done by autounattend install)
 # Set-ExecutionPolicy -ExecutionPolicy 'RemoteSigned'
 
-# Create powershell profile files
-New-Item -type file -path $profile -force
-powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1"
-New-Item -type file -path "$env:USERPROFILE\Documents\PowerShell\Profile.ps1" -force
+# Install Oh My Posh (note: setup.ps1 runs elevated, so user-scoped installers target this account)
+winget install -e --source winget --id JanDeDobbeleer.OhMyPosh --accept-source-agreements --accept-package-agreements
 
-# Install in a non-admin powershell
-winget install -e --source winget --id JanDeDobbeleer.OhMyPosh
-
-# Set Oh My Posh theme
-Add-Content -Path $profile -Value 'oh-my-posh init pwsh --config "$env:POSH_THEMES_PATH\powerlevel10k_lean.omp.json" | Invoke-Expression'
-Add-Content -Path "$env:USERPROFILE\Documents\PowerShell\Profile.ps1" -Value 'oh-my-posh init pwsh --config "$env:POSH_THEMES_PATH\powerlevel10k_lean.omp.json" | Invoke-Expression'
+# Create PowerShell profiles (Windows PowerShell 5.1 and PowerShell 7) without clobbering existing content
+$ohMyPoshInit = 'oh-my-posh init pwsh --config "$env:POSH_THEMES_PATH\powerlevel10k_lean.omp.json" | Invoke-Expression'
+$profilePaths = @(
+    "$env:USERPROFILE\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1",
+    "$env:USERPROFILE\Documents\PowerShell\Profile.ps1"
+)
+foreach ($profilePath in $profilePaths) {
+    New-Item -Path (Split-Path -Parent $profilePath) -ItemType Directory -Force | Out-Null
+    if (-not (Test-Path -LiteralPath $profilePath)) {
+        New-Item -Path $profilePath -ItemType File -Force | Out-Null
+    }
+    if ((Get-Content -LiteralPath $profilePath -Raw -ErrorAction SilentlyContinue) -notmatch [regex]::Escape($ohMyPoshInit)) {
+        Add-Content -LiteralPath $profilePath -Value $ohMyPoshInit
+    }
+}
 
 ################################################
 ##### Nerd Fonts (CaskaydiaMono Nerd Font)
@@ -76,7 +98,6 @@ $request = [System.Net.WebRequest]::Create($url)
 $response = $request.GetResponse()
 $realTagUrl = $response.ResponseUri.OriginalString
 $response.Dispose()
-$version = $realTagUrl.split('/')[-1].Trim('v')
 $filename = "CascadiaMono.zip"
 $downloadUrl = $realTagUrl.Replace('tag', 'download') + '/' + $filename
 Invoke-WebRequest `
@@ -95,16 +116,24 @@ $FontList = Get-ChildItem -Path "$FontFolder\*" -Include ('*.fon', '*.otf', '*.t
 
 foreach ($Font in $FontList) {
     Write-Host 'Installing font -' $Font.BaseName
-    Copy-Item $Font "C:\Windows\Fonts"
-    New-ItemProperty -Name $Font.BaseName -Path "HKLM:\Software\Microsoft\Windows NT\CurrentVersion\Fonts" -PropertyType string -Value $Font.name -Force
+    Copy-Item -LiteralPath $Font.FullName -Destination "C:\Windows\Fonts" -Force
+    $fontRegName = switch ($Font.Extension.ToLowerInvariant()) {
+        '.ttf' { "$($Font.BaseName) (TrueType)" }
+        '.ttc' { "$($Font.BaseName) (TrueType)" }
+        '.otf' { "$($Font.BaseName) (OpenType)" }
+        default { $Font.BaseName }
+    }
+    New-ItemProperty -Name $fontRegName -Path "HKLM:\Software\Microsoft\Windows NT\CurrentVersion\Fonts" -PropertyType String -Value $Font.Name -Force | Out-Null
 }
+
+Remove-Item -LiteralPath "$env:TEMP\$filename", $FontFolder -Recurse -Force -ErrorAction SilentlyContinue
 
 ################################################
 ##### Install LGPO
 ################################################
 
 # Create LGPO folder
-New-Item -Path $env:USERPROFILE\lgpo -ItemType directory
+New-Item -Path $env:USERPROFILE\lgpo -ItemType Directory -Force | Out-Null
 
 # Download LGPO
 Invoke-WebRequest `
@@ -114,29 +143,36 @@ Invoke-WebRequest `
 # Extract LGPO
 Add-Type -Assembly System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead("$env:USERPROFILE\lgpo\LGPO.zip")
-$zip.Entries | Where-Object { $_.Name -like 'LGPO.exe' } | ForEach-Object { [System.IO.Compression.ZipFileExtensions]::ExtractToFile($_, "$env:USERPROFILE\lgpo\LGPO.exe", $true) }
-$zip.Dispose()
+try {
+    $zip.Entries | Where-Object { $_.Name -like 'LGPO.exe' } | ForEach-Object { [System.IO.Compression.ZipFileExtensions]::ExtractToFile($_, "$env:USERPROFILE\lgpo\LGPO.exe", $true) }
+}
+finally {
+    $zip.Dispose()
+}
 
 # Remove LGPO zip
-Remove-Item "$env:USERPROFILE\lgpo\LGPO.zip"
+Remove-Item -LiteralPath "$env:USERPROFILE\lgpo\LGPO.zip" -Force -ErrorAction SilentlyContinue
+
+# Verify Microsoft Authenticode signature before running LGPO.exe
+$lgpoSig = Get-AuthenticodeSignature -LiteralPath "$env:USERPROFILE\lgpo\LGPO.exe"
+if ($lgpoSig.Status -ne 'Valid' -or $lgpoSig.SignerCertificate.Subject -notlike '*CN=Microsoft Corporation*') {
+    Remove-Item -LiteralPath "$env:USERPROFILE\lgpo\LGPO.exe" -Force -ErrorAction SilentlyContinue
+    throw "LGPO.exe Authenticode signature check failed (Status=$($lgpoSig.Status), Signer=$($lgpoSig.SignerCertificate.Subject))"
+}
 
 ################################################
-##### Remove preinstaled apps
+##### Remove preinstalled apps
 ################################################
 
 # Preinstalled Store apps (and widgets) are removed by scripts\enforce.ps1, which runs at the end
 # of this script and again at every startup, so apps that updates bring back are removed again.
 # Edit $RemoveApps in scripts\enforce.ps1 to change the list.
 
-# Uninstall OneDrive / Cortana apps
-$apps = "onedrive", "cortana"
+# Uninstall OneDrive if still present (autounattend.xml already removes OneDrive and Cortana)
+winget uninstall -e --id Microsoft.OneDrive --silent
 
-foreach ($app in $apps) {
-    winget uninstall $app
-}
-
-# Delete OneDrive folder
-Remove-Item -Force "$env:USERPROFILE\OneDrive"
+# Delete OneDrive folder if present
+Remove-Item -LiteralPath "$env:USERPROFILE\OneDrive" -Recurse -Force -ErrorAction SilentlyContinue
 
 # Uninstall Edge
 # winget uninstall Microsoft.Edge
@@ -145,38 +181,25 @@ Remove-Item -Force "$env:USERPROFILE\OneDrive"
 ##### Install applications
 ################################################
 
-# Applicatons with --force are only used in packages which URL is not versioned
-# and the hash may not match
-
-[Environment]::SetEnvironmentVariable('POWERSHELL_TELEMETRY_OPTOUT', 'true', 'Machine')
-
-# Disable winget telemetry (only when winget has no settings file yet, to keep existing settings)
-$wingetSettings = "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\settings.json"
-if (-not (Test-Path $wingetSettings)) {
-    New-Item -Path (Split-Path $wingetSettings) -ItemType Directory -Force | Out-Null
-    [IO.File]::WriteAllText($wingetSettings, '{ "telemetry": { "disable": true } }')   # UTF-8 without BOM
-}
-elseif ((Get-Content $wingetSettings -Raw) -notmatch '"telemetry"') {
-    Write-Warning "Add `"telemetry`": { `"disable`": true } to $wingetSettings (winget settings)"
-}
-
-# Install packages in a non-admin powershell
-winget install -e --source winget --id Microsoft.PowerShell
-winget install -e --source winget --id Microsoft.VCRedist.2013.x64
-winget install -e --source winget --id Microsoft.VCRedist.2015+.x64
-winget install -e --source winget --id WireGuard.WireGuard
-winget install -e --source winget --id Discord.Discord
-winget install -e --source winget --id 7zip.7zip
-winget install -e --source winget --id Obsidian.Obsidian
-winget install -e --source winget --id Spotify.Spotify
-winget install -e --source winget --id Brave.Brave
-# winget install -e --source winget --id DominikReichl.KeePass
-# winget install -e --source winget --id VideoLAN.VLC
-# winget install -e --source winget --id TheDocumentFoundation.LibreOffice
+# Applications with --force are only used in packages whose URL is not versioned
+# and the hash may not match.
+# Note: setup.ps1 runs elevated; user-scoped installers target this elevated user account.
+winget install -e --source winget --id Microsoft.PowerShell --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id Microsoft.VCRedist.2013.x64 --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id Microsoft.VCRedist.2015+.x64 --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id WireGuard.WireGuard --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id Discord.Discord --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id 7zip.7zip --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id Obsidian.Obsidian --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id Spotify.Spotify --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id Brave.Brave --accept-source-agreements --accept-package-agreements
+# winget install -e --source winget --id DominikReichl.KeePass --accept-source-agreements --accept-package-agreements
+# winget install -e --source winget --id VideoLAN.VLC --accept-source-agreements --accept-package-agreements
+# winget install -e --source winget --id TheDocumentFoundation.LibreOffice --accept-source-agreements --accept-package-agreements
 
 # Git and Github Desktop
-winget install -e --source winget --id Git.Git
-winget install -e --source winget --id GitHub.GitHubDesktop
+winget install -e --source winget --id Git.Git --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id GitHub.GitHubDesktop --accept-source-agreements --accept-package-agreements
 # Read and write the raw value, so %SystemRoot%-style entries and the REG_EXPAND_SZ type are kept
 $environmentKey = "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
 $machinePath = (Get-Item -Path $environmentKey).GetValue("Path", "", "DoNotExpandEnvironmentNames")
@@ -185,57 +208,63 @@ if ($machinePath -notlike "*C:\Program Files\Git\bin*") {
 }
 
 # Gaming
-winget install -e --source winget --id Valve.Steam
-winget install -e --source winget --id EpicGames.EpicGamesLauncher
-winget install -e --source winget --id GOG.Galaxy
-# winget install -e --source winget --id Playnite.Playnite
+winget install -e --source winget --id Valve.Steam --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id EpicGames.EpicGamesLauncher --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id GOG.Galaxy --accept-source-agreements --accept-package-agreements
+# winget install -e --source winget --id Playnite.Playnite --accept-source-agreements --accept-package-agreements
 
 # Playstation
-# winget install -e --source winget --id PlayStation.PSRemotePlay
-# winget install -e --source winget --id PlayStation.PSPlus
+# winget install -e --source winget --id PlayStation.PSRemotePlay --accept-source-agreements --accept-package-agreements
+# winget install -e --source winget --id PlayStation.PSPlus --accept-source-agreements --accept-package-agreements
 
 # Emulators
-# winget install -e --source winget --id Stenzek.DuckStation
-# winget install -e --source winget --id PCSX2Team.PCSX2
+# winget install -e --source winget --id Stenzek.DuckStation --accept-source-agreements --accept-package-agreements
+# winget install -e --source winget --id PCSX2Team.PCSX2 --accept-source-agreements --accept-package-agreements
 
 # VR
-winget install -e --source winget --id VirtualDesktop.Streamer
-winget install -e --source winget --id Zagrios.BSManager
-winget install -e --source winget --id Meta.Oculus
+winget install -e --source winget --id VirtualDesktop.Streamer --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id Zagrios.BSManager --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id Meta.Oculus --accept-source-agreements --accept-package-agreements
 # winget install 9PCNZPD0ZW44 --accept-source-agreements --accept-package-agreements # Mixed Reality Link
-winget install -e --source winget --id SideQuestVR.SideQuest
+winget install -e --source winget --id SideQuestVR.SideQuest --accept-source-agreements --accept-package-agreements
 # Download ADB drivers: https://developer.oculus.com/downloads/package/oculus-adb-drivers/
 
 # Hardware support
-# winget install -e --source winget --id SteelSeries.GG
+# winget install -e --source winget --id SteelSeries.GG --accept-source-agreements --accept-package-agreements
 
 # Install Windows HDR Calibration
 winget install 9N7F2SM5D1LR --accept-source-agreements --accept-package-agreements
 
 # Game Dev
-# winget install -e --source winget --id Unity.UnityHub
-# winget install -e --source winget --id Microsoft.VisualStudio.2022.Community
+# winget install -e --source winget --id Unity.UnityHub --accept-source-agreements --accept-package-agreements
+# winget install -e --source winget --id Microsoft.VisualStudio.2022.Community --accept-source-agreements --accept-package-agreements
 
 ################################################
 ##### VSCode
 ################################################
 
 # Install VSCode
-winget install -e --source winget --id Microsoft.VisualStudioCode
+winget install -e --source winget --id Microsoft.VisualStudioCode --accept-source-agreements --accept-package-agreements
 
 # Create VSCode settings directory
-New-Item -Path $env:USERPROFILE\AppData\Roaming\Code\User -ItemType directory
+New-Item -Path $env:USERPROFILE\AppData\Roaming\Code\User -ItemType Directory -Force | Out-Null
 
-# Import VSCode settings
-Invoke-WebRequest `
-    -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/configs/vscode/settings.json" `
-    -OutFile "$env:USERPROFILE\AppData\Roaming\Code\User\settings.json"
+# Import VSCode settings (local checkout first, fallback to GitHub main)
+$vscodeSettingsDest = "$env:USERPROFILE\AppData\Roaming\Code\User\settings.json"
+if ($PSScriptRoot -and (Test-Path -LiteralPath "$PSScriptRoot\configs\vscode\settings.json")) {
+    Copy-Item -LiteralPath "$PSScriptRoot\configs\vscode\settings.json" -Destination $vscodeSettingsDest -Force
+}
+else {
+    Invoke-WebRequest `
+        -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/configs/vscode/settings.json" `
+        -OutFile $vscodeSettingsDest
+}
 
 # Install VSCode extensions
 $credential = Get-Credential -credential "$env:USERNAME"
 $commands = @'
-    "& code --install-extension ms-vscode-remote.remote-wsl"
-    "& code --install-extension ms-vscode.powershell"
+& code --install-extension ms-vscode-remote.remote-wsl
+& code --install-extension ms-vscode.powershell
 '@
 Start-Process -FilePath Powershell -LoadUserProfile -Credential $credential -ArgumentList '-Command', $commands
 
@@ -247,13 +276,10 @@ Start-Process -FilePath Powershell -LoadUserProfile -Credential $credential -Arg
 # https://learn.microsoft.com/en-us/dotnet/core/tools/telemetry#how-to-opt-out
 # https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl?view=aspnetcore-7.0&tabs=visual-studio#trust-the-aspnet-core-https-development-certificate-on-windows-and-macos
 
-# Disable .NET telemetry
-[Environment]::SetEnvironmentVariable('DOTNET_CLI_TELEMETRY_OPTOUT', 'true', 'Machine')
-
 # Install .NET SDK/Runtimes (LTS)
-winget install -e --source winget --id Microsoft.DotNet.SDK.10
-winget install -e --source winget --id Microsoft.DotNet.Runtime.10
-winget install -e --source winget --id Microsoft.DotNet.DesktopRuntime.10
+winget install -e --source winget --id Microsoft.DotNet.SDK.10 --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id Microsoft.DotNet.Runtime.10 --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id Microsoft.DotNet.DesktopRuntime.10 --accept-source-agreements --accept-package-agreements
 
 # Install Ollama
 # winget install -e --source winget --id Ollama.Ollama
@@ -296,9 +322,9 @@ winget install -e --source winget --id Microsoft.DotNet.DesktopRuntime.10
 # Install Android Studio
 # winget install -e --id Google.AndroidStudio
 
-# Add Android platform tools and emulator to path
-# [Environment]::SetEnvironmentVariable("Path", $env:Path + ";$env:USERPROFILE\AppData\Local\Android\Sdk\platform-tools", "Machine")
-# [Environment]::SetEnvironmentVariable("Path", $env:Path + ";$env:USERPROFILE\AppData\Local\Android\Sdk\emulator", "Machine")
+# Add Android platform tools and emulator to User PATH (never Machine PATH for user-writable directories)
+# [Environment]::SetEnvironmentVariable("Path", ([Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\AppData\Local\Android\Sdk\platform-tools"), "User")
+# [Environment]::SetEnvironmentVariable("Path", ([Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\AppData\Local\Android\Sdk\emulator"), "User")
 
 # Install miniconda
 # winget install -e --id Anaconda.Miniconda3
@@ -351,22 +377,36 @@ Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -NoRestart
 # Install-Module -Name WindowsDisplayManager -RequiredVersion 1.1.1 -Scope AllUsers
 
 # Download and install WindowsDisplayManager powershell module
-Invoke-WebRequest -Uri "https://github.com/gjpin/WindowsDisplayManager/archive/refs/heads/main.zip" -OutFile "$env:TEMP\WindowsDisplayManager.zip"
-Expand-Archive -Path "$env:TEMP\WindowsDisplayManager.zip" -DestinationPath "C:\Program Files\WindowsPowerShell\Modules\WindowsDisplayManager" -Force
+# GitHub archive wraps files in a top-level WindowsDisplayManager-main\ folder, so flatten it
+# into the module directory for PowerShell auto-discovery (Import-Module WindowsDisplayManager)
+$wdmZip = "$env:TEMP\WindowsDisplayManager.zip"
+$wdmExtract = "$env:TEMP\WindowsDisplayManager-extract"
+$wdmModuleDir = "C:\Program Files\WindowsPowerShell\Modules\WindowsDisplayManager"
+Invoke-WebRequest -Uri "https://github.com/gjpin/WindowsDisplayManager/archive/refs/heads/main.zip" -OutFile $wdmZip
+Remove-Item -LiteralPath $wdmExtract -Recurse -Force -ErrorAction SilentlyContinue
+Expand-Archive -LiteralPath $wdmZip -DestinationPath $wdmExtract -Force
+$wdmInner = Get-ChildItem -LiteralPath $wdmExtract -Directory | Select-Object -First 1
+New-Item -Path $wdmModuleDir -ItemType Directory -Force | Out-Null
+Copy-Item -Path "$($wdmInner.FullName)\*" -Destination $wdmModuleDir -Recurse -Force
+Remove-Item -LiteralPath $wdmZip, $wdmExtract -Recurse -Force -ErrorAction SilentlyContinue
 
 # Install Sunshine
-winget install -e --source winget --id LizardByte.Sunshine
+winget install -e --source winget --id LizardByte.Sunshine --accept-source-agreements --accept-package-agreements
 
-# Import Sunshine configurations
-New-Item -Path "C:\Program Files\Sunshine\config" -ItemType directory -ErrorAction SilentlyContinue
+# Import Sunshine configurations (local checkout first, fallback to GitHub main)
+New-Item -Path "C:\Program Files\Sunshine\config" -ItemType Directory -Force | Out-Null
 
-Invoke-WebRequest `
-    -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/configs/sunshine/apps.json" `
-    -OutFile "C:\Program Files\Sunshine\config\apps.json"
-
-Invoke-WebRequest `
-    -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/configs/sunshine/sunshine.conf" `
-    -OutFile "C:\Program Files\Sunshine\config\sunshine.conf"
+foreach ($sunshineFile in 'apps.json', 'sunshine.conf') {
+    $sunshineDest = "C:\Program Files\Sunshine\config\$sunshineFile"
+    if ($PSScriptRoot -and (Test-Path -LiteralPath "$PSScriptRoot\configs\sunshine\$sunshineFile")) {
+        Copy-Item -LiteralPath "$PSScriptRoot\configs\sunshine\$sunshineFile" -Destination $sunshineDest -Force
+    }
+    else {
+        Invoke-WebRequest `
+            -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/configs/sunshine/$sunshineFile" `
+            -OutFile $sunshineDest
+    }
+}
 
 ################################################
 ##### Disable grouping by date in Downloads directory
@@ -384,6 +424,7 @@ $Data = $Data -Replace 'HKEY_LOCAL_MACHINE', 'HKEY_CURRENT_USER'
 $Data = $Data -Replace '"GroupBy"="System.DateModified"', '"GroupBy"=""' 
 $Data | Out-File $File 
 & $RegExe Import $File 
+Remove-Item -LiteralPath $File -Force -ErrorAction SilentlyContinue
 $Key = 'HKCU\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell' 
 & $RegExe Delete "$Key\BagMRU" /f 
 & $RegExe Delete "$Key\Bags" /f
@@ -430,7 +471,7 @@ Write-Host "Set FolderType to NotSpecified"
 # https://learn.microsoft.com/en-us/windows/security/threat-protection/device-guard/enable-virtualization-based-protection-of-code-integrity
 
 # Create a backup of the policies
-New-Item -Path $env:USERPROFILE\lgpo\backup -ItemType directory
+New-Item -Path $env:USERPROFILE\lgpo\backup -ItemType Directory -Force | Out-Null
 & "$env:USERPROFILE\lgpo\LGPO.exe" /b "$env:USERPROFILE\lgpo\backup"
 
 # Install the policies, the inbound firewall rules and the scheduled task \windows-11\Enforce
@@ -452,19 +493,22 @@ else {
 gpupdate /target:user /force
 
 ################################################
-##### BitLocker (XTS-AES 256-bit, TPM, recovery passwords on paper)
+##### BitLocker (XTS-AES 256-bit, TPM+PIN by default or -BitLockerTpmOnly for HTPC)
 ################################################
 
 # The BitLocker policies above must be applied first.
-# Run enable-bitlocker.ps1 a second time once C: has finished encrypting,
-# so the data drives get encrypted with auto-unlock too.
-$enableBitLocker = if ($PSScriptRoot -and (Test-Path "$PSScriptRoot\scripts\enable-bitlocker.ps1")) {
-    "$PSScriptRoot\scripts\enable-bitlocker.ps1"
+# Run C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1 a second time once C: has finished
+# encrypting, so the data drives get encrypted with auto-unlock too.
+$enableBitLocker = "C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1"
+if (-not (Test-Path -LiteralPath $enableBitLocker)) {
+    $enableBitLocker = if ($PSScriptRoot -and (Test-Path -LiteralPath "$PSScriptRoot\scripts\enable-bitlocker.ps1")) {
+        "$PSScriptRoot\scripts\enable-bitlocker.ps1"
+    }
+    else {
+        Invoke-WebRequest `
+            -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/scripts/enable-bitlocker.ps1" `
+            -OutFile "$env:USERPROFILE\scripts\enable-bitlocker.ps1"
+        "$env:USERPROFILE\scripts\enable-bitlocker.ps1"
+    }
 }
-else {
-    Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/scripts/enable-bitlocker.ps1" `
-        -OutFile "$env:USERPROFILE\scripts\enable-bitlocker.ps1"
-    "$env:USERPROFILE\scripts\enable-bitlocker.ps1"
-}
-& $enableBitLocker
+& $enableBitLocker -TpmOnly:$BitLockerTpmOnly

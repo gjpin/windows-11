@@ -16,27 +16,43 @@ winget install -e --source winget --id Mozilla.Firefox
 # Open Firefox once so it creates its profile, then close it
 
 # Get profile path (first *.default-release profile)
-$FirefoxProfilePath = Get-ChildItem -Directory -Path "$env:USERPROFILE\AppData\Roaming\Mozilla\Firefox\Profiles" -Filter "*.default-release" -Name |
+$FirefoxProfilePath = Get-ChildItem -Directory -Path "$env:USERPROFILE\AppData\Roaming\Mozilla\Firefox\Profiles" -Filter "*.default-release" -Name -ErrorAction SilentlyContinue |
     Select-Object -First 1
+if (-not $FirefoxProfilePath) {
+    throw "No *.default-release Firefox profile found. Launch Firefox once, close it, then re-run."
+}
 
-# Import Firefox configs to profile path
-Invoke-WebRequest `
-    -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/configs/firefox/user.js" `
-    -OutFile "$env:USERPROFILE\AppData\Roaming\Mozilla\Firefox\Profiles\$FirefoxProfilePath\user.js"
+# Import Firefox configs to profile path (local checkout first, fallback to GitHub main)
+$firefoxUserJsDest = "$env:USERPROFILE\AppData\Roaming\Mozilla\Firefox\Profiles\$FirefoxProfilePath\user.js"
+if ($PSScriptRoot -and (Test-Path -LiteralPath "$PSScriptRoot\configs\firefox\user.js")) {
+    Copy-Item -LiteralPath "$PSScriptRoot\configs\firefox\user.js" -Destination $firefoxUserJsDest -Force
+}
+else {
+    Invoke-WebRequest `
+        -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/configs/firefox/user.js" `
+        -OutFile $firefoxUserJsDest
+}
 
 ################################################
 ##### Firewall
 ################################################
 
 # List inbound connections blocked by the firewall (outbound traffic is allowed by default).
-# Needs the "Filtering Platform Connection" failure auditing that setup.ps1 turns on (event 5157).
+# Requires an elevated PowerShell (Security log) and the "Filtering Platform Connection" failure
+# auditing that setup.ps1 turns on (event 5157).
 Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 5157 } -MaxEvents 50 |
     Where-Object -Property Message -Match "Inbound" |
     Select-Object -Unique -ExpandProperty Message
 
-# Add Get-FwEvents to the PowerShell profiles (Windows PowerShell and PowerShell 7)
-Add-Content -Path $profile -Value "function Get-FwEvents { Get-WinEvent -FilterHashtable @{LogName = 'Security'; Id = 5157 } -MaxEvents 50 | Where-Object -Property Message -Match `"Inbound`" | Select-Object -Unique -ExpandProperty Message }"
-Add-Content -Path "$env:USERPROFILE\Documents\PowerShell\Profile.ps1" -Value "function Get-FwEvents { Get-WinEvent -FilterHashtable @{LogName = 'Security'; Id = 5157 } -MaxEvents 50 | Where-Object -Property Message -Match `"Inbound`" | Select-Object -Unique -ExpandProperty Message }"
+# Add Get-FwEvents to the PowerShell profiles (Windows PowerShell 5.1 and PowerShell 7)
+$fwEventsFn = "function Get-FwEvents { Get-WinEvent -FilterHashtable @{LogName = 'Security'; Id = 5157 } -MaxEvents 50 | Where-Object -Property Message -Match `"Inbound`" | Select-Object -Unique -ExpandProperty Message }"
+foreach ($profilePath in "$env:USERPROFILE\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1", "$env:USERPROFILE\Documents\PowerShell\Profile.ps1") {
+    New-Item -Path (Split-Path -Parent $profilePath) -ItemType Directory -Force | Out-Null
+    if (-not (Test-Path -LiteralPath $profilePath)) { New-Item -Path $profilePath -ItemType File -Force | Out-Null }
+    if ((Get-Content -LiteralPath $profilePath -Raw -ErrorAction SilentlyContinue) -notmatch 'function Get-FwEvents') {
+        Add-Content -LiteralPath $profilePath -Value $fwEventsFn
+    }
+}
 
 ################################################
 ##### Arch Linux WSL (manual)
@@ -75,7 +91,7 @@ winget install -e --id Python.Python.3.12
 # VS Code: C# Dev Kit (installed as the normal user, not the elevated one)
 $credential = Get-Credential -credential "$env:USERNAME"
 $commands = @'
-    "& code --install-extension ms-dotnettools.csdevkit"
+& code --install-extension ms-dotnettools.csdevkit
 '@
 Start-Process -FilePath Powershell -LoadUserProfile -Credential $credential -ArgumentList '-Command', $commands
 
@@ -127,37 +143,14 @@ Expand-Archive `
 # Remove steamcmd zip
 Remove-Item "$env:USERPROFILE\apps\steamcmd\steamcmd.zip"
 
-# Add steamcmd to path (raw value, so %SystemRoot%-style entries and the REG_EXPAND_SZ type are kept)
-$environmentKey = "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
-$machinePath = (Get-Item -Path $environmentKey).GetValue("Path", "", "DoNotExpandEnvironmentNames")
-Set-ItemProperty -Path $environmentKey -Name "Path" -Type ExpandString -Value ($machinePath.TrimEnd(';') + ";$env:USERPROFILE\apps\steamcmd")
+# Add steamcmd to User PATH (never Machine PATH for user-writable directories; preserve REG_EXPAND_SZ)
+$userEnvKey = "HKCU:\Environment"
+$userPath = (Get-Item -Path $userEnvKey).GetValue("Path", "", "DoNotExpandEnvironmentNames")
+$steamcmdDir = "$env:USERPROFILE\apps\steamcmd"
+if (($userPath -split ';') -notcontains $steamcmdDir) {
+    $newUserPath = if ([string]::IsNullOrWhiteSpace($userPath)) { $steamcmdDir } else { $userPath.TrimEnd(';') + ";$steamcmdDir" }
+    Set-ItemProperty -Path $userEnvKey -Name "Path" -Type ExpandString -Value $newUserPath
+}
 
 # Update steamcmd
 & "$env:USERPROFILE\apps\steamcmd\steamcmd.exe" "+@ShutdownOnFailedCommand 1" "+quit"
-
-################################################
-##### WindowsSpyBlocker
-################################################
-
-# References:
-# https://github.com/crazy-max/WindowsSpyBlocker/
-
-# Add WindowsSpyBlocker hosts
-# Defender flags edited hosts files, so the hosts file is excluded first (UAC prompt)
-Add-MpPreference -ExclusionPath "$env:WINDIR\system32\Drivers\etc\hosts"
-
-$hosts_ipv4 = (Invoke-WebRequest -URI "https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/spy.txt").Content
-Add-Content $env:WINDIR\system32\Drivers\etc\hosts "`n`n$hosts_ipv4"
-
-$hosts_ipv6 = (Invoke-WebRequest -URI "https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/spy_v6.txt").Content
-Add-Content $env:WINDIR\system32\Drivers\etc\hosts "`n`n$hosts_ipv6"
-
-# Block the WindowsSpyBlocker IPs (outbound block rule in the local GPO; works with outbound allowed by default)
-$ips = ((Invoke-WebRequest -URI "https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/firewall/spy.txt").Content -split '\r?\n').Trim()
-$ips = $ips | Where-Object { $_ -match "^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$" }
-New-NetFirewallRule -DisplayName "WindowsSpyBlocker" -Group "WindowsSpyBlocker" `
-    -LocalAddress Any -RemoteAddress $ips `
-    -Enabled True -Action Block -Direction Outbound -PolicyStore "$env:COMPUTERNAME"
-
-# Update group policy settings
-gpupdate /force

@@ -1,51 +1,70 @@
 # Windows 11 setup
 
+## Features
+- Unattended Windows 11 Pro installation (`autounattend.xml`) with local account and preinstalled bloatware removal
+- Privacy and telemetry lockdown across Windows, Edge, WebView2, Brave, Firefox, VS Code, PowerShell, .NET, and winget
+- AI features disabled across Windows (Recall, Copilot, Click to Do, Paint, Notepad) and browsers
+- Windows security baseline (VBS/HVCI/ShadowStack, LSA protection, Defender ASR rules, SMB/RPC/UAC hardening)
+- Inbound-only GPO firewall (default-block inbound, Private-scoped app rules, Core Networking rules)
+- Full-drive BitLocker encryption (XTS-AES 256-bit, TPM+PIN by default or `-TpmOnly` for HTPC)
+- Continuous enforcement: policies re-apply at every Group Policy refresh, and a daily/startup `SYSTEM` task (`\windows-11\Enforce`) re-checks policies, firewall rules, telemetry tasks, and removed apps
+- Policy linting (`scripts\lint-policies.ps1`) and live drift verification (`C:\ProgramData\windows-11\scripts\verify.ps1`)
+- Automated setup for apps, Nerd Fonts, Oh My Posh, VS Code, Sunshine, and optional WSL (Arch / Ubuntu)
+
 ## How to:
-0. Install Windows in unattended mode - see [unattend-generator](https://schneegans.de/windows/unattend-generator/). Upload autounattend.xml as a basis and modify settings according to your needs
+0. Install Windows in unattended mode - see [unattend-generator](https://schneegans.de/windows/unattend-generator/). Upload `autounattend.xml` as a basis, modify settings according to your needs, and place the resulting `autounattend.xml` in the root of your Windows installation USB drive (next to `setup.exe`)
    - At least "mycomputer, VK7JG-NPHTM-C97JM-9MPGT-3V66T, myuser, mypassword", location/region and wi-fi
+   - **Multi-NVMe caution:** `autounattend.xml` wipes `Disk 0`; verify disk numbering (or disconnect secondary drives) before installing
+   - **Manual reboots:** `autounattend.xml` installs `MoveActiveHours` so Windows Update will not auto-reboot; reboot manually after Patch Tuesday / security updates so pending updates finish installing
 1. Update system
 2. Reboot
-3. Apply setup.ps1 (elevated). It also applies the policies and inbound firewall rules, installs the scheduled task that keeps them applied, and turns on BitLocker
+3. Apply `setup.ps1` (elevated):
+   - **Normal PC / laptop (TPM + PIN BitLocker):**
+     `.\setup.ps1`
+   - **Gaming HTPC (TPM-only BitLocker, no pre-boot PIN):**
+     `.\setup.ps1 -BitLockerTpmOnly`
    - It can run on its own: it downloads everything else from this repository's `main` branch (push changes first)
    - Download it with PowerShell, so Windows does not mark it as downloaded from the internet (a browser download is blocked by the RemoteSigned policy until `Unblock-File .\setup.ps1`):
      `Invoke-WebRequest https://raw.githubusercontent.com/gjpin/windows-11/main/setup.ps1 -OutFile setup.ps1`
-4. Print the BitLocker recovery keys (file on the desktop), then delete the file. After C: has finished encrypting (`manage-bde -status`), run `%USERPROFILE%\scripts\enable-bitlocker.ps1` again (elevated) to encrypt the data drives, and print the new page
+4. Back up the BitLocker recovery keys (file on the desktop — print or store in KeePass/Bitwarden), then delete the file without using the Recycle Bin:
+   `Remove-Item -LiteralPath "$env:USERPROFILE\Desktop\BitLocker recovery keys - $env:COMPUTERNAME.txt" -Force`
+   - After `C:` has finished encrypting (`manage-bde -status`), run `C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1` again (elevated) to encrypt the data drives (`-TpmOnly` on a gaming HTPC), and back up / delete the updated file
 5. Set home network as Private
 6. Reboot
-7. Connect to WireGuard network
-8. Set WireGuard network as Private: ```Set-NetConnectionProfile -InterfaceAlias 'wg0' -NetworkCategory 'Private'```
-9. Enable HDR and Auto HDR (System -> Display -> HDR)
-10. Run Windows HDR Calibration
+7. *(Optional)* Install a WSL distro now that WSL features are active after the reboot:
+   - `wsl --install archlinux` (or `wsl --install Ubuntu-24.04`)
+8. Connect to WireGuard network
+9. Set WireGuard network as Private: ```Set-NetConnectionProfile -InterfaceAlias 'wg0' -NetworkCategory 'Private'```
+10. Enable HDR and Auto HDR (System -> Display -> HDR)
+11. Run Windows HDR Calibration
 
-## Keeping the settings applied
-- Group Policy re-applies every value in `policies\machine.txt` and `policies\user.txt` at each refresh (boot, logon, every 90-120 minutes), also when nothing changed (`NoGPOListChanges=0`).
-- The scheduled task `\windows-11\Enforce` (SYSTEM, at startup and daily) runs `C:\ProgramData\windows-11\scripts\enforce.ps1`: it re-imports the policies and inbound firewall rules when they changed, disables telemetry scheduled tasks again and removes apps that updates brought back. Log: `C:\ProgramData\windows-11\enforce.log`.
-- After changing the policies or scripts, run `scripts\install-enforce.ps1` (elevated) from a clone of the repository, or on its own to take them from GitHub `main`, to install and apply the new versions. The task never downloads anything itself.
-- `C:\ProgramData\windows-11\scripts\verify.ps1` (elevated) compares every policy value with the registry and shows Group Policy errors, the effective firewall rules, the task result and BitLocker state.
-- `scripts\lint-policies.ps1` checks the policy files before a commit (also runs on macOS/Linux with `pwsh`).
-- Deleting a line from a policy file does not undo it on an installed PC: the import adds to the local Group Policy, it does not replace it. To undo a setting, change it to its default value (or use the `DELETE` action) instead of deleting the line.
+## Gaming HTPC / Console-like features
+> Only apply these steps on a dedicated gaming HTPC (not on laptops or machines storing sensitive credentials): combining TPM-only BitLocker with Autologon removes authentication on physical theft.
 
-## Console-like features
 ```powershell
-# Wake PC with controller
+# 1. During initial setup (Step 3 & Step 4), use TPM-only BitLocker instead of TPM+PIN:
+.\setup.ps1 -BitLockerTpmOnly
+# After C: finishes encrypting:
+C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1 -TpmOnly
+
+# 2. Wake PC with controller
 powercfg /devicequery wake_programmable
 powercfg /deviceenablewake "device name"
 
-# Autologin
+# 3. Autologin
 # Sysinternals Autologon stores the password as an encrypted LSA secret instead of
-# plain text in the registry (Winlogon\DefaultPassword)
+# plain text in the registry (Winlogon\DefaultPassword).
+# Run without password arguments so the password is entered in the GUI dialog and never
+# recorded in Event 4688 (command-line audit), PowerShell Event 4104, or PSReadLine history.
 # https://learn.microsoft.com/en-us/sysinternals/downloads/autologon
-winget install -e --source winget --id Microsoft.Sysinternals.Autologon
-autologon -accepteula "username" "$env:COMPUTERNAME" "password"
+winget install -e --source winget --id Microsoft.Sysinternals.Autologon --accept-source-agreements --accept-package-agreements
+autologon -accepteula
 
-# If autologon was set up with reg add before, remove the plain-text password
-reg delete "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" /v DefaultPassword /f
-
-# Don't require password after sleep
+# 4. Don't require password after sleep
 # Settings -> Accounts -> Sign-in options -> If you've been away, when should Windows require you to sign in again? -> Never
 
-# Disable Xbox Game Bar
-# Settings -> Gaming -> Game Bar -> Alloy your controller to open Game Bar -> Off
+# 5. Disable Xbox Game Bar
+# Settings -> Gaming -> Game Bar -> Allow your controller to open Game Bar -> Off
 ```
 
 ## Custom resolutions (AMD Radeon)
@@ -74,6 +93,13 @@ DWORD:2
 ```
 
 ### No connection in WSL
+First try enabling Windows 11 WSL DNS tunneling in `%USERPROFILE%\.wslconfig` (works cleanly with WireGuard / VPNs without overriding `/etc/resolv.conf`):
+```ini
+[wsl2]
+dnsTunneling=true
+```
+
+If manual DNS is still needed inside WSL:
 ```bash
 sudo tee /etc/wsl.conf << EOF
 [boot]
@@ -126,7 +152,7 @@ dir -rec -erroraction ignore HKCU:\ | % name > Current-HKCU-$(get-date -f yyyy-M
 # https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options
 
 # Get hardware type
-$HardwareType = (Get-WmiObject -Class Win32_ComputerSystem -Property PCSystemType).PCSystemType
+$HardwareType = (Get-CimInstance -ClassName Win32_ComputerSystem -Property PCSystemType).PCSystemType
 
 # If device is mobile, disable turbo boost when running on battery
 if ($HardwareType -eq 2) {

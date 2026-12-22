@@ -1,19 +1,22 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-Turns on BitLocker for the OS drive (TPM) and every internal data drive (auto-unlock), XTS-AES 256-bit.
+Turns on BitLocker for the OS drive (TPM+PIN by default, or TPM-only with -TpmOnly) and every
+internal data drive (auto-unlock), XTS-AES 256-bit.
 
 .DESCRIPTION
 Safe to run more than once. USB and SD drives are never touched. For each drive:
   - not encrypted: adds a recovery password, then encrypts the whole drive with XTS-AES 256-bit
-    (OS drive: TPM protector; data drives: unlocked automatically with the OS drive);
+    (OS drive: TPM+PIN protector by default, or TPM-only with -TpmOnly for a gaming HTPC;
+     data drives: unlocked automatically with the OS drive);
   - already encrypted (for example by Windows' automatic device encryption, which leaves the key
-    in the clear on local-account PCs): adds the missing TPM / recovery password protectors and
-    turns protection on. It does not re-encrypt, so the existing method is kept; the script warns
-    if that is not XTS-AES 256-bit.
+    in the clear on local-account PCs): adds the missing TPM+PIN (or TPM) / recovery password
+    protectors and turns protection on. It does not re-encrypt, so the existing method is kept;
+    the script warns if that is not XTS-AES 256-bit.
 
-All recovery passwords are written to a text file on the desktop. Print it, store the paper
-somewhere safe, then delete the file. There is no Microsoft account backup on this PC.
+All recovery passwords are written to a restricted-ACL text file on the desktop. Back them up
+(on paper or in a password manager such as KeePass/Bitwarden), then delete the file with
+Remove-Item (not Explorer Delete, which moves it to the Recycle Bin).
 
 Data drives are only encrypted once the OS drive is protected, so they can unlock automatically.
 On a fresh install, run the script a second time after the OS drive has finished encrypting
@@ -21,10 +24,15 @@ On a fresh install, run the script a second time after the OS drive has finished
 
 .EXAMPLE
 .\scripts\enable-bitlocker.ps1
+
+.EXAMPLE
+.\scripts\enable-bitlocker.ps1 -TpmOnly
 #>
 [CmdletBinding()]
 param(
-    [string]$RecoveryFile = (Join-Path ([Environment]::GetFolderPath('Desktop')) "BitLocker recovery keys - $env:COMPUTERNAME.txt")
+    [string]$RecoveryFile = (Join-Path ([Environment]::GetFolderPath('Desktop')) "BitLocker recovery keys - $env:COMPUTERNAME.txt"),
+    # Use TPM-only (no pre-boot PIN); intended for a gaming HTPC with autologon / controller wake
+    [switch]$TpmOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,10 +64,37 @@ function Write-MethodWarning {
     }
 }
 
+function Read-BitLockerPin {
+    while ($true) {
+        $pin1 = Read-Host -Prompt 'Enter BitLocker startup PIN (6-20 digits)' -AsSecureString
+        $pin2 = Read-Host -Prompt 'Confirm BitLocker startup PIN' -AsSecureString
+        $b1 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($pin1)
+        $b2 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($pin2)
+        try {
+            $s1 = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b1)
+            $s2 = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b2)
+            if ($s1 -cne $s2) {
+                Write-Warning 'PINs did not match. Try again.'
+                continue
+            }
+            if ($s1 -notmatch '^\d{6,20}$') {
+                Write-Warning 'PIN must be 6 to 20 digits. Try again.'
+                continue
+            }
+            return $pin1
+        }
+        finally {
+            [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b1)
+            [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b2)
+        }
+    }
+}
+
 function Write-RecoveryFile {
     $lines = @(
         "BitLocker recovery passwords for $env:COMPUTERNAME ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))",
-        "Print this file, keep the paper somewhere safe, then delete this file.",
+        "Back up these keys (on paper or in KeePass/Bitwarden), then delete this file with:",
+        "  Remove-Item -LiteralPath `"$RecoveryFile`" -Force",
         ""
     )
     foreach ($volume in Get-BitLockerVolume | Where-Object { [string]$_.VolumeStatus -ne 'FullyDecrypted' } | Sort-Object MountPoint) {
@@ -71,9 +106,12 @@ function Write-RecoveryFile {
         }
     }
     $lines | Set-Content -LiteralPath $RecoveryFile -Encoding UTF8
+    # Restrict the recovery key file to SYSTEM, Administrators and the current user
+    $currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    icacls $RecoveryFile /inheritance:r /grant:r '*S-1-5-18:F' '*S-1-5-32-544:F' "*${currentSid}:F" | Out-Null
     $lines | ForEach-Object { Write-Host $_ }
     Write-Host "Saved to: $RecoveryFile" -ForegroundColor Yellow
-    Write-Host "Print it, then delete the file." -ForegroundColor Yellow
+    Write-Host "Back it up, then run: Remove-Item -LiteralPath `"$RecoveryFile`" -Force" -ForegroundColor Yellow
 }
 
 $osMount = $env:SystemDrive
@@ -86,18 +124,39 @@ try {
     $osStatus = [string]$os.VolumeStatus
     if ($osStatus -eq 'FullyDecrypted') {
         Add-RecoveryPasswordIfMissing $osMount
-        Enable-BitLocker -MountPoint $osMount -EncryptionMethod XtsAes256 -TpmProtector -SkipHardwareTest | Out-Null
-        Write-Host "${osMount} encryption started (XTS-AES 256-bit, full drive, TPM)"
+        if ($TpmOnly) {
+            Enable-BitLocker -MountPoint $osMount -EncryptionMethod XtsAes256 -TpmProtector -SkipHardwareTest | Out-Null
+            Write-Host "${osMount} encryption started (XTS-AES 256-bit, full drive, TPM-only)"
+        }
+        else {
+            $pin = Read-BitLockerPin
+            Enable-BitLocker -MountPoint $osMount -EncryptionMethod XtsAes256 -TpmAndPinProtector -Pin $pin -SkipHardwareTest | Out-Null
+            Write-Host "${osMount} encryption started (XTS-AES 256-bit, full drive, TPM+PIN)"
+        }
     }
     elseif ($osStatus -like 'Decryption*') {
         Write-Warning "${osMount} is being decrypted. Run this script again when it has finished."
     }
     else {
-        if (-not (Test-Protector $os 'Tpm')) {
-            Add-BitLockerKeyProtector -MountPoint $osMount -TpmProtector | Out-Null
-            Write-Host "${osMount} added a TPM protector"
-        }
         Add-RecoveryPasswordIfMissing $osMount
+        $os = Get-BitLockerVolume -MountPoint $osMount
+        if ($TpmOnly) {
+            if (-not (Test-Protector $os 'Tpm') -and -not (Test-Protector $os 'TpmPin')) {
+                Add-BitLockerKeyProtector -MountPoint $osMount -TpmProtector | Out-Null
+                Write-Host "${osMount} added a TPM protector"
+            }
+        }
+        else {
+            if (-not (Test-Protector $os 'TpmPin')) {
+                $pin = Read-BitLockerPin
+                # A volume cannot hold both a Tpm and a TpmPin protector at the same time
+                foreach ($tpmProtector in $os.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'Tpm' }) {
+                    Remove-BitLockerKeyProtector -MountPoint $osMount -KeyProtectorId $tpmProtector.KeyProtectorId | Out-Null
+                }
+                Add-BitLockerKeyProtector -MountPoint $osMount -TpmAndPinProtector -Pin $pin | Out-Null
+                Write-Host "${osMount} added a TPM+PIN protector"
+            }
+        }
         $os = Get-BitLockerVolume -MountPoint $osMount
         if ([string]$os.ProtectionStatus -eq 'Off') {
             Resume-BitLocker -MountPoint $osMount | Out-Null

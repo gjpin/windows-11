@@ -35,24 +35,43 @@ $Files = @(
     'policies\machine.txt',
     'policies\user.txt',
     'firewall-rules-inbound.ps1',
+    'scripts\enable-bitlocker.ps1',
     'scripts\enforce.ps1',
     'scripts\policy-file.ps1',
     'scripts\lint-policies.ps1',
     'scripts\verify.ps1'
 )
 
+function Assert-LgpoSignature {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [switch]$RemoveOnFailure
+    )
+    $sig = Get-AuthenticodeSignature -LiteralPath $Path
+    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notlike '*CN=Microsoft Corporation*') {
+        if ($RemoveOnFailure) { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue }
+        throw "Refusing to install $Path`: Authenticode signature check failed (Status=$($sig.Status), Signer=$($sig.SignerCertificate.Subject))"
+    }
+}
+
 # ------------------------------------------------------------------ Folder and permissions
+if (Test-Path -LiteralPath $Root) {
+    $rootItem = Get-Item -LiteralPath $Root -Force
+    if ($rootItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "Refusing to use $Root because it is a reparse point / junction."
+    }
+}
 New-Item -ItemType Directory -Force -Path $Root, (Join-Path $Root 'policies'), (Join-Path $Root 'scripts') | Out-Null
 
-# Drop every existing permission (also explicit ones on a folder that existed before), then:
-# SYSTEM and Administrators full control, Users read (well-known SIDs), nothing inherited
+# Set owner to Administrators first so a folder pre-created by a standard user with restrictive
+# ACLs cannot block /reset, then drop every existing permission and grant SYSTEM + Administrators
+# full control and Users read/execute (well-known SIDs), with nothing inherited.
+icacls $Root /setowner '*S-1-5-32-544' /T /C | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "icacls could not set the owner of $Root (exit code $LASTEXITCODE)" }
 icacls $Root /reset /T /C | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "icacls could not reset permissions on $Root (exit code $LASTEXITCODE)" }
 icacls $Root /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "icacls could not set permissions on $Root (exit code $LASTEXITCODE)" }
-# Owner = Administrators, so a folder pre-created by a standard user cannot be taken over
-icacls $Root /setowner '*S-1-5-32-544' /T /C | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "icacls could not set the owner of $Root (exit code $LASTEXITCODE)" }
 
 # ------------------------------------------------------------------ Files
 $useCheckout = Test-Path -LiteralPath (Join-Path $RepoRoot 'policies\machine.txt')
@@ -69,6 +88,7 @@ Write-Host "Installed files from $(if ($useCheckout) { $RepoRoot } else { $RepoU
 
 $lgpoDestination = Join-Path $Root 'LGPO.exe'
 if (Test-Path -LiteralPath $LgpoPath) {
+    Assert-LgpoSignature -Path $LgpoPath
     Copy-Item -LiteralPath $LgpoPath -Destination $lgpoDestination -Force
 }
 elseif (-not (Test-Path -LiteralPath $lgpoDestination)) {
@@ -87,6 +107,7 @@ elseif (-not (Test-Path -LiteralPath $lgpoDestination)) {
         Remove-Item -LiteralPath $zip -ErrorAction SilentlyContinue
     }
 }
+Assert-LgpoSignature -Path $lgpoDestination -RemoveOnFailure
 
 @{ UserProfile = $UserProfile } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Root 'config.json') -Encoding UTF8
 

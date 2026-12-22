@@ -70,7 +70,12 @@ $DisableTasks = @(
     @('\Microsoft\Windows\Work Folders\', 'Work Folders Maintenance Work'),
     @('\Microsoft\Windows\Workplace Join\', 'Automatic-Device-Join'),
     @('\Microsoft\Windows\Location\', 'Notifications'),
-    @('\Microsoft\Windows\Location\', 'WindowsActionDialog')
+    @('\Microsoft\Windows\Location\', 'WindowsActionDialog'),
+    @('\Microsoft\Windows\PushToInstall\', 'LoginCheck'),
+    @('\Microsoft\Windows\PushToInstall\', 'Registration'),
+    @('\Microsoft\Windows\Diagnosis\', 'RecommendedTroubleshootingScanner'),
+    @('\Microsoft\Windows\NetTrace\', 'GatherNetworkInfo'),
+    @('\Microsoft\Windows\CloudExperienceHost\', 'CreateObjectTask')
 )
 
 # Package names (Appx Name / provisioned DisplayName). Names that are not installed are skipped.
@@ -85,6 +90,7 @@ $RemoveApps = @(
     'Microsoft.Office.OneNote',
     'Microsoft.MicrosoftOfficeHub',
     'Microsoft.Copilot',
+    'Microsoft.Windows.Ai.Copilot.Provider',
     'Microsoft.SkypeApp',
     'Microsoft.MicrosoftStickyNotes',
     'SpotifyAB.SpotifyMusic',
@@ -161,10 +167,11 @@ Invoke-Step 'Policies' {
     $machineTxt = Join-Path $Root 'policies\machine.txt'
     $userTxt = Join-Path $Root 'policies\user.txt'
     $machinePol = Join-Path $env:SystemRoot 'System32\GroupPolicy\Machine\Registry.pol'
+    $userPol = Join-Path $env:SystemRoot 'System32\GroupPolicy\User\Registry.pol'
 
     $hash = Get-InputHash
     $lastHash = if (Test-Path -LiteralPath $StatePath) { (Get-Content -LiteralPath $StatePath -Raw).Trim() } else { '' }
-    if (-not $Force -and $hash -eq $lastHash -and (Test-Path -LiteralPath $machinePol)) {
+    if (-not $Force -and $hash -eq $lastHash -and (Test-Path -LiteralPath $machinePol) -and (Test-Path -LiteralPath $userPol)) {
         Write-Log 'Policies: unchanged since the last import; Group Policy keeps re-applying them'
         return
     }
@@ -195,6 +202,7 @@ Invoke-Step 'Policies' {
     Write-Log 'Firewall: inbound rules re-created in the local GPO'
 
     gpupdate /target:computer /force | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "gpupdate /target:computer /force failed (exit code $LASTEXITCODE)" }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $StatePath) | Out-Null
     Set-Content -LiteralPath $StatePath -Value $hash -Encoding ASCII
 }
@@ -222,6 +230,7 @@ Invoke-Step 'Apps' {
     # Widgets keeps running while its package is removed
     Get-Process -Name 'Widgets', 'WidgetService' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     $provisioned = Get-AppxProvisionedPackage -Online
+    $installed = Get-AppxPackage -AllUsers
     foreach ($app in $RemoveApps) {
         foreach ($package in $provisioned | Where-Object { $_.DisplayName -eq $app }) {
             try {
@@ -232,7 +241,7 @@ Invoke-Step 'Apps' {
                 Write-Log "Could not remove provisioned package $($package.PackageName): $($_.Exception.Message)" 'WARN'
             }
         }
-        foreach ($package in Get-AppxPackage -AllUsers -Name $app) {
+        foreach ($package in $installed | Where-Object { $_.Name -eq $app }) {
             try {
                 Remove-AppxPackage -Package $package.PackageFullName -AllUsers
                 Write-Log "Package removed: $($package.PackageFullName)" 'FIX'
