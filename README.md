@@ -12,27 +12,30 @@
 - Automated setup for apps, Nerd Fonts, Oh My Posh, VS Code, Sunshine, and optional WSL (Arch / Ubuntu)
 
 ## How to:
-0. Install Windows in unattended mode - see [unattend-generator](https://schneegans.de/windows/unattend-generator/). Upload `autounattend.xml` as a basis, modify settings according to your needs, and place the resulting `autounattend.xml` in the root of your Windows installation USB drive (next to `setup.exe`)
+0. Prepare `autounattend.xml` using [unattend-generator](https://schneegans.de/windows/unattend-generator/): download `autounattend.xml` from this repository, load it into unattend-generator as a basis, adjust your settings, download the generated `autounattend.xml`, and place it in the root of your Windows installation USB drive (next to `setup.exe`)
    - At least "mycomputer, VK7JG-NPHTM-C97JM-9MPGT-3V66T, myuser, mypassword", location/region and wi-fi
    - **Multi-NVMe caution:** `autounattend.xml` wipes `Disk 0`; verify disk numbering (or disconnect secondary drives) before installing
    - **Manual reboots:** `autounattend.xml` installs `MoveActiveHours` so Windows Update will not auto-reboot; reboot manually after Patch Tuesday / security updates so pending updates finish installing
 1. Update system
 2. Reboot
-3. Apply `setup.ps1` (elevated):
-   - **Normal PC / laptop (TPM + PIN BitLocker):**
-     `.\setup.ps1`
-   - **Gaming HTPC (TPM-only BitLocker, no pre-boot PIN):**
-     `.\setup.ps1 -BitLockerTpmOnly`
-   - It can run on its own: it downloads everything else from this repository's `main` branch (push changes first)
-   - Download it with PowerShell, so Windows does not mark it as downloaded from the internet (a browser download is blocked by the RemoteSigned policy until `Unblock-File .\setup.ps1`):
-     `Invoke-WebRequest https://raw.githubusercontent.com/gjpin/windows-11/main/setup.ps1 -OutFile setup.ps1`
+3. Open an **elevated PowerShell** (Run as Administrator), download `setup.ps1` (using PowerShell avoids the browser Mark of the Web so `RemoteSigned` allows running it), and run it:
+   ```powershell
+   Invoke-WebRequest https://raw.githubusercontent.com/gjpin/windows-11/main/setup.ps1 -OutFile setup.ps1
+
+   # Normal PC / laptop (TPM + PIN BitLocker):
+   .\setup.ps1
+
+   # Gaming HTPC (TPM-only BitLocker, no pre-boot PIN):
+   .\setup.ps1 -BitLockerTpmOnly
+   ```
+   - `setup.ps1` can run on its own: it downloads everything else from this repository's `main` branch (push any changes first, or run it from a local clone)
 4. Back up the BitLocker recovery keys (file on the desktop — print or store in KeePass/Bitwarden), then delete the file without using the Recycle Bin:
    `Remove-Item -LiteralPath "$env:USERPROFILE\Desktop\BitLocker recovery keys - $env:COMPUTERNAME.txt" -Force`
    - After `C:` has finished encrypting (`manage-bde -status`), run `C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1` again (elevated) to encrypt the data drives (`-TpmOnly` on a gaming HTPC), and back up / delete the updated file
 5. Set home network as Private
 6. Reboot
 7. *(Optional)* Install a WSL distro now that WSL features are active after the reboot:
-   - `wsl --install archlinux` (or `wsl --install Ubuntu-24.04`)
+   - `wsl --install archlinux` (or `wsl --install Ubuntu-26.04`)
 8. Connect to WireGuard network
 9. Set WireGuard network as Private: ```Set-NetConnectionProfile -InterfaceAlias 'wg0' -NetworkCategory 'Private'```
 10. Enable HDR and Auto HDR (System -> Display -> HDR)
