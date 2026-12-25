@@ -88,12 +88,16 @@ wsl --import ArchLinux $env:USERPROFILE\WSL\ArchLinux $env:USERPROFILE\Downloads
 # Install Python 3.12
 winget install -e --id Python.Python.3.12
 
-# VS Code: C# Dev Kit (installed as the normal user, not the elevated one)
-$credential = Get-Credential -credential "$env:USERNAME"
-$commands = @'
-& code --install-extension ms-dotnettools.csdevkit
-'@
-Start-Process -FilePath Powershell -LoadUserProfile -Credential $credential -ArgumentList '-Command', $commands
+# VS Code: C# Dev Kit
+$codeCmd = @(
+    "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd",
+    "$env:ProgramFiles\Microsoft VS Code\bin\code.cmd",
+    (Get-Command code -ErrorAction SilentlyContinue).Source
+) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+if (-not $codeCmd) {
+    throw 'Could not locate code.cmd'
+}
+& $codeCmd --install-extension ms-dotnettools.csdevkit
 
 # Install Ollama (local models only)
 winget install -e --source winget --id Ollama.Ollama
@@ -103,22 +107,24 @@ winget install -e --source winget --id Ollama.Ollama
 ################################################
 
 # Download latest stable winget-cli version
-$url = 'https://github.com/microsoft/winget-cli/releases/latest'
-$request = [System.Net.WebRequest]::Create($url)
-$response = $request.GetResponse()
-$realTagUrl = $response.ResponseUri.OriginalString
-$response.Dispose()
 $filename = "Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle"
-$downloadUrl = $realTagUrl.Replace('tag', 'download') + '/' + $filename
+$bundlePath = "$env:USERPROFILE\Downloads\$filename"
 Invoke-WebRequest `
-    -Uri "$downloadUrl" `
-    -OutFile "$env:USERPROFILE\Downloads\$filename"
+    -Uri "https://github.com/microsoft/winget-cli/releases/latest/download/$filename" `
+    -OutFile $bundlePath
+
+# Verify Microsoft Authenticode signature before installing
+$wingetSig = Get-AuthenticodeSignature -LiteralPath $bundlePath
+if ($wingetSig.Status -ne 'Valid' -or $wingetSig.SignerCertificate.Subject -notlike '*CN=Microsoft Corporation*') {
+    Remove-Item -LiteralPath $bundlePath -Force -ErrorAction SilentlyContinue
+    throw "winget-cli Authenticode signature check failed (Status=$($wingetSig.Status), Signer=$($wingetSig.SignerCertificate.Subject))"
+}
 
 # Install winget-cli
-Add-AppxPackage -Path "$env:USERPROFILE\Downloads\$filename"
+Add-AppxPackage -Path $bundlePath
 
 # Remove bundle file
-Remove-Item "$env:USERPROFILE\Downloads\$filename"
+Remove-Item -LiteralPath $bundlePath -Force
 
 ################################################
 ##### steamcmd
@@ -142,6 +148,14 @@ Expand-Archive `
 
 # Remove steamcmd zip
 Remove-Item "$env:USERPROFILE\apps\steamcmd\steamcmd.zip"
+
+# Verify Valve Authenticode signature before modifying PATH or running steamcmd.exe
+$steamcmdExe = "$env:USERPROFILE\apps\steamcmd\steamcmd.exe"
+$steamcmdSig = Get-AuthenticodeSignature -LiteralPath $steamcmdExe
+if ($steamcmdSig.Status -ne 'Valid' -or $steamcmdSig.SignerCertificate.Subject -notlike '*CN=Valve*') {
+    Remove-Item -LiteralPath $steamcmdExe -Force -ErrorAction SilentlyContinue
+    throw "steamcmd.exe Authenticode signature check failed (Status=$($steamcmdSig.Status), Signer=$($steamcmdSig.SignerCertificate.Subject))"
+}
 
 # Add steamcmd to User PATH (never Machine PATH for user-writable directories; preserve REG_EXPAND_SZ)
 $userEnvKey = "HKCU:\Environment"

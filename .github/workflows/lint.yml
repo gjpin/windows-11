@@ -1,0 +1,72 @@
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint policy files
+        shell: pwsh
+        run: ./scripts/lint-policies.ps1
+
+      - name: Check cross-file policy consistency
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . ./scripts/policy-file.ps1
+          $machine = (Read-PolicyFile -Path 'policies/machine.txt').Entries
+          $user = (Read-PolicyFile -Path 'policies/user.txt').Entries
+          $machineMap = @{}
+          foreach ($entry in $machine) {
+              $key = ("$($entry.Key)\$($entry.Name)").ToLowerInvariant()
+              $machineMap[$key] = $entry
+          }
+          $conflicts = @()
+          foreach ($entry in $user) {
+              $key = ("$($entry.Key)\$($entry.Name)").ToLowerInvariant()
+              if ($machineMap.ContainsKey($key) -and $machineMap[$key].Action -cne $entry.Action) {
+                  $conflicts += "$key : machine=$($machineMap[$key].Action) (L$($machineMap[$key].Line)) vs user=$($entry.Action) (L$($entry.Line))"
+              }
+          }
+          if ($conflicts.Count -gt 0) {
+              $conflicts | ForEach-Object { Write-Error $_ }
+              exit 1
+          }
+          Write-Host 'OK    No conflicting overlaps between machine.txt and user.txt'
+
+      - name: Parse-check PowerShell scripts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $failed = $false
+          $scripts = Get-ChildItem -Recurse -Filter '*.ps1' -File | Sort-Object FullName
+          foreach ($script in $scripts) {
+              $tokens = $null
+              $errors = $null
+              [void][System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$errors)
+              if ($errors.Count -gt 0) {
+                  $failed = $true
+                  foreach ($err in $errors) {
+                      Write-Host "ERROR $($script.Name):$($err.Extent.StartLineNumber): $($err.Message)"
+                  }
+              }
+              else {
+                  Write-Host "OK    $($script.Name)"
+              }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Check WSL shell scripts
+        run: shellcheck wsl/wsl-arch-linux.sh wsl/wsl-ubuntu.sh
+
+      - name: Check Python scripts
+        run: python3 -m py_compile scripts/update-pins.py

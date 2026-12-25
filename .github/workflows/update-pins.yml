@@ -1,0 +1,89 @@
+name: Update pinned dependencies
+
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-pins
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update pinned versions and SHA-256 hashes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/update-pins.py --summary-file /tmp/pin-updates.md
+
+      - name: Detect changes
+        id: changes
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Parse-check updated PowerShell script
+        if: steps.changes.outputs.changed == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tokens = $null
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'setup.ps1').ProviderPath, [ref]$tokens, [ref]$errors)
+          if ($errors.Count -gt 0) {
+              foreach ($err in $errors) {
+                  Write-Host "ERROR setup.ps1:$($err.Extent.StartLineNumber): $($err.Message)"
+              }
+              exit 1
+          }
+          Write-Host 'OK    setup.ps1'
+
+      - name: Check updated WSL shell scripts
+        if: steps.changes.outputs.changed == 'true'
+        run: shellcheck wsl/wsl-arch-linux.sh wsl/wsl-ubuntu.sh
+
+      - name: Commit, push, and open/update PR
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          branch="chore/update-pinned-deps"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add setup.ps1 wsl/wsl-arch-linux.sh wsl/wsl-ubuntu.sh
+          git commit -m "chore: update pinned dependency versions and hashes"
+          git push --force origin "$branch"
+
+          {
+            echo "## Pinned dependency updates"
+            echo
+            cat /tmp/pin-updates.md
+            echo
+            echo "---"
+            echo "Validated with PowerShell parser check and \`shellcheck\` in the \`update-pins\` workflow."
+          } > /tmp/pr-body.md
+
+          existing_pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing_pr" ]; then
+            gh pr edit "$existing_pr" \
+              --title "chore: update pinned dependency versions and hashes" \
+              --body-file /tmp/pr-body.md
+          else
+            gh pr create \
+              --base main \
+              --head "$branch" \
+              --title "chore: update pinned dependency versions and hashes" \
+              --body-file /tmp/pr-body.md
+          fi

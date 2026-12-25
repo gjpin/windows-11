@@ -7,12 +7,12 @@ Installed to C:\ProgramData\windows-11\scripts by scripts\install-enforce.ps1 an
 scheduled task \windows-11\Enforce as SYSTEM, at startup and once a day. Every step is safe
 to repeat; one failing step does not stop the others.
 
-  1. Policies: when policies\machine.txt, policies\user.txt or firewall-rules-inbound.ps1
-     changed since the last run (or with -Force, or if the local Machine registry.pol is
-     missing): lint, build both files with LGPO.exe, import them, re-create the inbound
-     firewall rules, refresh computer policy. Group Policy itself re-applies the imported
-     values at every refresh (NoGPOListChanges=0 in machine.txt), so this is not needed
-     on every run.
+  1. Policies: when policies\machine.txt, policies\user.txt, firewall-rules-inbound.ps1 or
+     config.json changed since the last run (or with -Force, or if the local Machine
+     registry.pol is missing): lint, build both files with LGPO.exe, import them, re-create
+     the inbound firewall rules, refresh computer policy. Group Policy itself re-applies the
+     imported values at every refresh (NoGPOListChanges=0 in machine.txt), so this is not
+     needed on every run.
   2. Scheduled tasks: disables telemetry tasks that servicing re-enables.
   3. Apps: removes the listed Appx packages for all users and from the image, so feature
      updates and the Store do not bring them back.
@@ -157,6 +157,10 @@ function Get-InputHash {
         (Join-Path $Root 'policies\user.txt'),
         (Join-Path $Root 'firewall-rules-inbound.ps1')
     )
+    $configPath = Join-Path $Root 'config.json'
+    if (Test-Path -LiteralPath $configPath) {
+        $files += $configPath
+    }
     ($files | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash }) -join ','
 }
 

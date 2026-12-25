@@ -88,16 +88,17 @@ DWORD:0
 ; FallbackOrder
 ; SZ:FileShares
 
+; Cloud-delivered protection (MAPS): 2 = Advanced (0 = disabled, 1 = Basic [retired on Win10+, treated as Advanced]; required for Block at First Sight)
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\Spynet
 SpynetReporting
-DWORD:1
+DWORD:2
 
-; Always prompt before sending samples to Microsoft (0 prompt, 1 safe samples, 2 never, 3 all)
+; Automatically send safe samples (executables/scripts; prompts for documents/PII; 0 = always prompt, 1 = safe samples, 2 = never, 3 = all; required for Block at First Sight)
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\Spynet
 SubmitSamplesConsent
-DWORD:0
+DWORD:1
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows Mail
@@ -458,7 +459,6 @@ SOFTWARE\Policies\Microsoft\Edge
 PasswordManagerEnabled
 DWORD:0
 
-; [Domain/MDM only]
 Computer
 SOFTWARE\Policies\Microsoft\Edge
 HideFirstRunExperience
@@ -1356,6 +1356,7 @@ SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
 ConsentPromptBehaviorAdmin
 DWORD:2
 
+; 0 = automatically deny elevation requests for standard users (intended for single-admin PC; set 1 to prompt for credentials)
 Computer
 SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
 ConsentPromptBehaviorUser
@@ -1527,17 +1528,19 @@ SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings\WinHttp
 DisableWpad
 DWORD:1
 
-; Defender: limit extended cloud timeout to 10 s (20 s total max, avoids long dev/mod stalls), turn warn verdicts into blocks
+; Defender: limit extended cloud timeout to 10 s (20 s total max, avoids long dev/mod stalls)
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\MpEngine
 MpBafsExtendedTimeout
 DWORD:10
 
+; Turn Defender Network Inspection warn verdicts into blocks
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\NIS
 EnableConvertWarnToBlock
 DWORD:1
 
+; Enable Block at First Sight (uses MAPS + automatic safe sample submission configured above)
 Computer
 SOFTWARE\Policies\Microsoft\Windows Defender\Spynet
 DisableBlockAtFirstSeen
@@ -1748,7 +1751,7 @@ SYSTEM\CurrentControlSet\Control\DeviceGuard
 EnableVirtualizationBasedSecurity
 DWORD:1
 
-; Turns on VBS with Secure Boot protection (DMA support will be automatically enabled in PCs with IOMMUs)
+; Require Secure Boot for VBS (1 = Secure Boot; 3 = Secure Boot and DMA protection, requires IOMMU)
 Computer
 SYSTEM\CurrentControlSet\Control\DeviceGuard
 RequirePlatformSecurityFeatures

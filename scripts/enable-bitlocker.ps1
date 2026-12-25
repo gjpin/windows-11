@@ -109,7 +109,6 @@ function Write-RecoveryFile {
     # Restrict the recovery key file to SYSTEM, Administrators and the current user
     $currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
     icacls $RecoveryFile /inheritance:r /grant:r '*S-1-5-18:F' '*S-1-5-32-544:F' "*${currentSid}:F" | Out-Null
-    $lines | ForEach-Object { Write-Host $_ }
     Write-Host "Saved to: $RecoveryFile" -ForegroundColor Yellow
     Write-Host "Back it up, then run: Remove-Item -LiteralPath `"$RecoveryFile`" -Force" -ForegroundColor Yellow
 }

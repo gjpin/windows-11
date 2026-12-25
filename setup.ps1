@@ -5,6 +5,39 @@ param(
     [switch]$BitLockerTpmOnly
 )
 
+$ErrorActionPreference = 'Stop'
+$script:SetupFailures = New-Object System.Collections.Generic.List[string]
+
+function Assert-FileSha256 {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$ExpectedSha256
+    )
+    $actual = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
+    if ($actual -ine $ExpectedSha256) {
+        Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+        throw "SHA-256 verification failed for $Path (expected $ExpectedSha256, got $actual)"
+    }
+}
+
+function Invoke-WingetInstall {
+    param(
+        [Parameter(Mandatory = $true)][string]$Id,
+        [string]$Source = 'winget'
+    )
+    $wingetArgs = @('install', '-e')
+    if ($Source) { $wingetArgs += @('--source', $Source) }
+    $wingetArgs += @('--id', $Id, '--accept-source-agreements', '--accept-package-agreements')
+    & winget @wingetArgs
+    # 0 = installed, -1978335189 (0x8A15002B) = already installed & up to date,
+    # -1978335212 (0x8A150014) = package already installed
+    if ($LASTEXITCODE -notin 0, -1978335189, -1978335212) {
+        $msg = "winget install $Id failed (exit code $LASTEXITCODE)"
+        Write-Warning $msg
+        $script:SetupFailures.Add($msg)
+    }
+}
+
 ################################################
 ##### General
 ################################################
@@ -33,12 +66,27 @@ New-Item -Path $env:USERPROFILE\.ssh -ItemType Directory -Force | Out-Null
 
 # Disallow wake timers
 powercfg /setdcvalueindex scheme_current 238c9fa8-0aad-41ed-83f4-97be242c8f20 bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d 0
+if ($LASTEXITCODE -ne 0) {
+    $msg = "powercfg /setdcvalueindex failed (exit code $LASTEXITCODE)"
+    Write-Warning $msg
+    $script:SetupFailures.Add($msg)
+}
 powercfg /setacvalueindex scheme_current 238c9fa8-0aad-41ed-83f4-97be242c8f20 bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d 0
+if ($LASTEXITCODE -ne 0) {
+    $msg = "powercfg /setacvalueindex failed (exit code $LASTEXITCODE)"
+    Write-Warning $msg
+    $script:SetupFailures.Add($msg)
+}
 
 # Audit blocked connections (event 5157), used to troubleshoot the firewall
 # https://learn.microsoft.com/en-us/windows/win32/fwp/auditing-and-logging
 # {0CCE9226-...} = "Filtering Platform Connection" (the GUID works in every display language)
 auditpol /set /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}" /success:disable /failure:enable
+if ($LASTEXITCODE -ne 0) {
+    $msg = "auditpol /set failed (exit code $LASTEXITCODE)"
+    Write-Warning $msg
+    $script:SetupFailures.Add($msg)
+}
 
 ################################################
 ##### Tweaks
@@ -48,7 +96,21 @@ auditpol /set /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}" /success:dis
 # https://github.com/ChrisTitusTech/winutil/blob/main/config/tweaks.json
 
 # Gray out the memory integrity UI and display the message This setting is managed by your administrator
-reg delete HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity /v "WasEnabledBy" /f
+$prevErrorAction = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+try {
+    & reg.exe delete HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity /v "WasEnabledBy" /f 2>&1 | Out-Null
+    $regExit = $LASTEXITCODE
+}
+finally {
+    $ErrorActionPreference = $prevErrorAction
+}
+# Ignore exit code 1 when WasEnabledBy is already absent
+if ($regExit -notin 0, 1) {
+    $msg = "reg delete WasEnabledBy failed (exit code $regExit)"
+    Write-Warning $msg
+    $script:SetupFailures.Add($msg)
+}
 
 ################################################
 ##### WSL
@@ -70,7 +132,7 @@ wsl --install --no-distribution
 # Set-ExecutionPolicy -ExecutionPolicy 'RemoteSigned'
 
 # Install Oh My Posh (note: setup.ps1 runs elevated, so user-scoped installers target this account)
-winget install -e --source winget --id JanDeDobbeleer.OhMyPosh --accept-source-agreements --accept-package-agreements
+Invoke-WingetInstall -Id 'JanDeDobbeleer.OhMyPosh'
 
 # Create PowerShell profiles (Windows PowerShell 5.1 and PowerShell 7) without clobbering existing content
 $ohMyPoshInit = 'oh-my-posh init pwsh --config "$env:POSH_THEMES_PATH\powerlevel10k_lean.omp.json" | Invoke-Expression'
@@ -92,17 +154,15 @@ foreach ($profilePath in $profilePaths) {
 ##### Nerd Fonts (CaskaydiaMono Nerd Font)
 ################################################
 
-# Download latest Nerd Fonts version
-$url = 'https://github.com/ryanoasis/nerd-fonts/releases/latest'
-$request = [System.Net.WebRequest]::Create($url)
-$response = $request.GetResponse()
-$realTagUrl = $response.ResponseUri.OriginalString
-$response.Dispose()
-$filename = "CascadiaMono.zip"
-$downloadUrl = $realTagUrl.Replace('tag', 'download') + '/' + $filename
+# Download pinned Nerd Fonts release and verify SHA-256 checksum
+$nerdFontVersion = 'v3.5.1'
+$nerdFontSha256 = 'de0cf0969685720f958788400cce5a065d6bb49ff1f865c964341a604b01cbd8'
+$filename = 'CascadiaMono.zip'
+$downloadUrl = "https://github.com/ryanoasis/nerd-fonts/releases/download/$nerdFontVersion/$filename"
 Invoke-WebRequest `
-    -Uri "$downloadUrl" `
+    -Uri $downloadUrl `
     -OutFile "$env:TEMP\$filename"
+Assert-FileSha256 -Path "$env:TEMP\$filename" -ExpectedSha256 $nerdFontSha256
 
 # Extract zip into its own folder, so only these fonts get installed
 $FontFolder = "$env:TEMP\CascadiaMonoNerdFont"
@@ -169,7 +229,8 @@ if ($lgpoSig.Status -ne 'Valid' -or $lgpoSig.SignerCertificate.Subject -notlike 
 # Edit $RemoveApps in scripts\enforce.ps1 to change the list.
 
 # Uninstall OneDrive if still present (autounattend.xml already removes OneDrive and Cortana)
-winget uninstall -e --id Microsoft.OneDrive --silent
+# Non-zero exit code is allowed here when OneDrive is already absent
+& winget uninstall -e --id Microsoft.OneDrive --silent
 
 # Delete OneDrive folder if present
 Remove-Item -LiteralPath "$env:USERPROFILE\OneDrive" -Recurse -Force -ErrorAction SilentlyContinue
@@ -184,22 +245,22 @@ Remove-Item -LiteralPath "$env:USERPROFILE\OneDrive" -Recurse -Force -ErrorActio
 # Applications with --force are only used in packages whose URL is not versioned
 # and the hash may not match.
 # Note: setup.ps1 runs elevated; user-scoped installers target this elevated user account.
-winget install -e --source winget --id Microsoft.PowerShell --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id Microsoft.VCRedist.2013.x64 --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id Microsoft.VCRedist.2015+.x64 --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id WireGuard.WireGuard --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id Discord.Discord --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id 7zip.7zip --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id Obsidian.Obsidian --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id Spotify.Spotify --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id Brave.Brave --accept-source-agreements --accept-package-agreements
+Invoke-WingetInstall -Id 'Microsoft.PowerShell'
+Invoke-WingetInstall -Id 'Microsoft.VCRedist.2013.x64'
+Invoke-WingetInstall -Id 'Microsoft.VCRedist.2015+.x64'
+Invoke-WingetInstall -Id 'WireGuard.WireGuard'
+Invoke-WingetInstall -Id 'Discord.Discord'
+Invoke-WingetInstall -Id '7zip.7zip'
+Invoke-WingetInstall -Id 'Obsidian.Obsidian'
+Invoke-WingetInstall -Id 'Spotify.Spotify'
+Invoke-WingetInstall -Id 'Brave.Brave'
 # winget install -e --source winget --id DominikReichl.KeePass --accept-source-agreements --accept-package-agreements
 # winget install -e --source winget --id VideoLAN.VLC --accept-source-agreements --accept-package-agreements
 # winget install -e --source winget --id TheDocumentFoundation.LibreOffice --accept-source-agreements --accept-package-agreements
 
 # Git and Github Desktop
-winget install -e --source winget --id Git.Git --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id GitHub.GitHubDesktop --accept-source-agreements --accept-package-agreements
+Invoke-WingetInstall -Id 'Git.Git'
+Invoke-WingetInstall -Id 'GitHub.GitHubDesktop'
 # Read and write the raw value, so %SystemRoot%-style entries and the REG_EXPAND_SZ type are kept
 $environmentKey = "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
 $machinePath = (Get-Item -Path $environmentKey).GetValue("Path", "", "DoNotExpandEnvironmentNames")
@@ -208,9 +269,9 @@ if ($machinePath -notlike "*C:\Program Files\Git\bin*") {
 }
 
 # Gaming
-winget install -e --source winget --id Valve.Steam --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id EpicGames.EpicGamesLauncher --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id GOG.Galaxy --accept-source-agreements --accept-package-agreements
+Invoke-WingetInstall -Id 'Valve.Steam'
+Invoke-WingetInstall -Id 'EpicGames.EpicGamesLauncher'
+Invoke-WingetInstall -Id 'GOG.Galaxy'
 # winget install -e --source winget --id Playnite.Playnite --accept-source-agreements --accept-package-agreements
 
 # Playstation
@@ -222,18 +283,18 @@ winget install -e --source winget --id GOG.Galaxy --accept-source-agreements --a
 # winget install -e --source winget --id PCSX2Team.PCSX2 --accept-source-agreements --accept-package-agreements
 
 # VR
-winget install -e --source winget --id VirtualDesktop.Streamer --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id Zagrios.BSManager --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id Meta.Oculus --accept-source-agreements --accept-package-agreements
+Invoke-WingetInstall -Id 'VirtualDesktop.Streamer'
+Invoke-WingetInstall -Id 'Zagrios.BSManager'
+Invoke-WingetInstall -Id 'Meta.Oculus'
 # winget install 9PCNZPD0ZW44 --accept-source-agreements --accept-package-agreements # Mixed Reality Link
-winget install -e --source winget --id SideQuestVR.SideQuest --accept-source-agreements --accept-package-agreements
+Invoke-WingetInstall -Id 'SideQuestVR.SideQuest'
 # Download ADB drivers: https://developer.oculus.com/downloads/package/oculus-adb-drivers/
 
 # Hardware support
 # winget install -e --source winget --id SteelSeries.GG --accept-source-agreements --accept-package-agreements
 
 # Install Windows HDR Calibration
-winget install 9N7F2SM5D1LR --accept-source-agreements --accept-package-agreements
+Invoke-WingetInstall -Id '9N7F2SM5D1LR' -Source ''
 
 # Game Dev
 # winget install -e --source winget --id Unity.UnityHub --accept-source-agreements --accept-package-agreements
@@ -244,7 +305,7 @@ winget install 9N7F2SM5D1LR --accept-source-agreements --accept-package-agreemen
 ################################################
 
 # Install VSCode
-winget install -e --source winget --id Microsoft.VisualStudioCode --accept-source-agreements --accept-package-agreements
+Invoke-WingetInstall -Id 'Microsoft.VisualStudioCode'
 
 # Create VSCode settings directory
 New-Item -Path $env:USERPROFILE\AppData\Roaming\Code\User -ItemType Directory -Force | Out-Null
@@ -260,13 +321,28 @@ else {
         -OutFile $vscodeSettingsDest
 }
 
-# Install VSCode extensions
-$credential = Get-Credential -credential "$env:USERNAME"
-$commands = @'
-& code --install-extension ms-vscode-remote.remote-wsl
-& code --install-extension ms-vscode.powershell
-'@
-Start-Process -FilePath Powershell -LoadUserProfile -Credential $credential -ArgumentList '-Command', $commands
+# Install VSCode extensions directly via code.cmd (works even before PATH refreshes)
+$codeCmd = @(
+    "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd",
+    "$env:ProgramFiles\Microsoft VS Code\bin\code.cmd",
+    (Get-Command code -ErrorAction SilentlyContinue).Source
+) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+
+if ($codeCmd) {
+    foreach ($ext in 'ms-vscode-remote.remote-wsl', 'ms-vscode.powershell') {
+        & $codeCmd --install-extension $ext
+        if ($LASTEXITCODE -ne 0) {
+            $msg = "VS Code extension install failed: $ext (exit code $LASTEXITCODE)"
+            Write-Warning $msg
+            $script:SetupFailures.Add($msg)
+        }
+    }
+}
+else {
+    $msg = 'Could not locate code.cmd; skipped VS Code extension installation'
+    Write-Warning $msg
+    $script:SetupFailures.Add($msg)
+}
 
 ################################################
 ##### Development
@@ -277,9 +353,9 @@ Start-Process -FilePath Powershell -LoadUserProfile -Credential $credential -Arg
 # https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl?view=aspnetcore-7.0&tabs=visual-studio#trust-the-aspnet-core-https-development-certificate-on-windows-and-macos
 
 # Install .NET SDK/Runtimes (LTS)
-winget install -e --source winget --id Microsoft.DotNet.SDK.10 --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id Microsoft.DotNet.Runtime.10 --accept-source-agreements --accept-package-agreements
-winget install -e --source winget --id Microsoft.DotNet.DesktopRuntime.10 --accept-source-agreements --accept-package-agreements
+Invoke-WingetInstall -Id 'Microsoft.DotNet.SDK.10'
+Invoke-WingetInstall -Id 'Microsoft.DotNet.Runtime.10'
+Invoke-WingetInstall -Id 'Microsoft.DotNet.DesktopRuntime.10'
 
 # Install Ollama
 # winget install -e --source winget --id Ollama.Ollama
@@ -376,13 +452,16 @@ Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -NoRestart
 # Helper to set resolution/frequency/HDR
 # Install-Module -Name WindowsDisplayManager -RequiredVersion 1.1.1 -Scope AllUsers
 
-# Download and install WindowsDisplayManager powershell module
-# GitHub archive wraps files in a top-level WindowsDisplayManager-main\ folder, so flatten it
+# Download and install pinned WindowsDisplayManager powershell module (SHA-256 verified)
+# GitHub archive wraps files in a top-level WindowsDisplayManager-<sha>\ folder, so flatten it
 # into the module directory for PowerShell auto-discovery (Import-Module WindowsDisplayManager)
+$wdmCommit = 'ca9ba7b85f80ab1175860c401729fd7767d9e1ae'
+$wdmSha256 = 'b13ac75f461d9094d449015bd7c950b2b28df59c63545c97e1394cf3d852179c'
 $wdmZip = "$env:TEMP\WindowsDisplayManager.zip"
 $wdmExtract = "$env:TEMP\WindowsDisplayManager-extract"
 $wdmModuleDir = "C:\Program Files\WindowsPowerShell\Modules\WindowsDisplayManager"
-Invoke-WebRequest -Uri "https://github.com/gjpin/WindowsDisplayManager/archive/refs/heads/main.zip" -OutFile $wdmZip
+Invoke-WebRequest -Uri "https://github.com/gjpin/WindowsDisplayManager/archive/$wdmCommit.zip" -OutFile $wdmZip
+Assert-FileSha256 -Path $wdmZip -ExpectedSha256 $wdmSha256
 Remove-Item -LiteralPath $wdmExtract -Recurse -Force -ErrorAction SilentlyContinue
 Expand-Archive -LiteralPath $wdmZip -DestinationPath $wdmExtract -Force
 $wdmInner = Get-ChildItem -LiteralPath $wdmExtract -Directory | Select-Object -First 1
@@ -391,7 +470,7 @@ Copy-Item -Path "$($wdmInner.FullName)\*" -Destination $wdmModuleDir -Recurse -F
 Remove-Item -LiteralPath $wdmZip, $wdmExtract -Recurse -Force -ErrorAction SilentlyContinue
 
 # Install Sunshine
-winget install -e --source winget --id LizardByte.Sunshine --accept-source-agreements --accept-package-agreements
+Invoke-WingetInstall -Id 'LizardByte.Sunshine'
 
 # Import Sunshine configurations (local checkout first, fallback to GitHub main)
 New-Item -Path "C:\Program Files\Sunshine\config" -ItemType Directory -Force | Out-Null
@@ -473,6 +552,11 @@ Write-Host "Set FolderType to NotSpecified"
 # Create a backup of the policies
 New-Item -Path $env:USERPROFILE\lgpo\backup -ItemType Directory -Force | Out-Null
 & "$env:USERPROFILE\lgpo\LGPO.exe" /b "$env:USERPROFILE\lgpo\backup"
+if ($LASTEXITCODE -ne 0) {
+    $msg = "LGPO.exe backup failed (exit code $LASTEXITCODE)"
+    Write-Warning $msg
+    $script:SetupFailures.Add($msg)
+}
 
 # Install the policies, the inbound firewall rules and the scheduled task \windows-11\Enforce
 # to C:\ProgramData\windows-11, then apply everything once (LGPO import, firewall rules,
@@ -491,6 +575,11 @@ else {
 
 # Update user policies (computer policies were refreshed by enforce.ps1)
 gpupdate /target:user /force
+if ($LASTEXITCODE -ne 0) {
+    $msg = "gpupdate /target:user /force failed (exit code $LASTEXITCODE)"
+    Write-Warning $msg
+    $script:SetupFailures.Add($msg)
+}
 
 ################################################
 ##### BitLocker (XTS-AES 256-bit, TPM+PIN by default or -BitLockerTpmOnly for HTPC)
@@ -512,3 +601,11 @@ if (-not (Test-Path -LiteralPath $enableBitLocker)) {
     }
 }
 & $enableBitLocker -TpmOnly:$BitLockerTpmOnly
+
+if ($script:SetupFailures.Count -gt 0) {
+    Write-Warning "setup.ps1 completed with $($script:SetupFailures.Count) failure(s):"
+    foreach ($failure in $script:SetupFailures) {
+        Write-Warning "  - $failure"
+    }
+    exit 1
+}

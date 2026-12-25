@@ -21,9 +21,42 @@ sudo apt install -y \
     unzip \
     python3-venv
 
-# Install fnm and load it directly in this non-interactive script
+# Install pinned fnm release with SHA-256 verification and load it directly
 # (Ubuntu's ~/.bashrc returns early when non-interactive)
-curl -fsSL https://fnm.vercel.app/install | bash
+fnm_version="v1.39.0"
+case "$(uname -m)" in
+    x86_64)
+        fnm_asset="fnm-linux.zip"
+        fnm_sha256="7807664f39d39fc518da1c35ba0181e4b3267603c4b1dedeb4b5fc6ae440a224"
+        ;;
+    aarch64)
+        fnm_asset="fnm-arm64.zip"
+        fnm_sha256="4eaff58b2c5bf30d0934027572dd0b5bbb60d2a1af309230b53662d4b1d45599"
+        ;;
+    *)
+        echo "Unsupported architecture for fnm: $(uname -m)" >&2
+        exit 1
+        ;;
+esac
+fnm_zip="$(mktemp --suffix=.zip)"
+curl -fsSL "https://github.com/Schniz/fnm/releases/download/${fnm_version}/${fnm_asset}" -o "$fnm_zip"
+printf '%s  %s\n' "$fnm_sha256" "$fnm_zip" | sha256sum -c -
+mkdir -p "$HOME/.local/share/fnm"
+unzip -oq "$fnm_zip" fnm -d "$HOME/.local/share/fnm"
+chmod 0755 "$HOME/.local/share/fnm/fnm"
+rm -f "$fnm_zip"
+
+if ! grep -qF '.local/share/fnm' "$HOME/.bashrc"; then
+    tee -a "$HOME/.bashrc" > /dev/null << 'EOF'
+
+# fnm
+FNM_PATH="$HOME/.local/share/fnm"
+if [ -d "$FNM_PATH" ]; then
+    export PATH="$FNM_PATH:$PATH"
+    eval "$(fnm env)"
+fi
+EOF
+fi
 export PATH="$HOME/.local/share/fnm:$PATH"
 eval "$(fnm env)"
 

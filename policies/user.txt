@@ -318,12 +318,6 @@ SOFTWARE\Policies\Microsoft\Windows\Explorer
 HideCopilotButton
 DWORD:1
 
-; [Enterprise/Education only] Disallow Diagnostic Data (0 is clamped to 1 on Pro; DiagTrack service is disabled in machine.txt)
-User
-Software\Policies\Microsoft\Windows\DataCollection
-AllowTelemetry
-DWORD:0
-
 ; Disable sync providers in Explorer
 User
 SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced
@@ -397,12 +391,6 @@ DWORD:0
 User
 SOFTWARE\Policies\Microsoft\Windows\WindowsAI
 DisableAIDataAnalysis
-DWORD:1
-
-; Disable Recall data providers
-User
-SOFTWARE\Policies\Microsoft\Windows\WindowsAI
-DisableRecallDataProviders
 DWORD:1
 
 ; Disable speech recognition

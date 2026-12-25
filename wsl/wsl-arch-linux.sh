@@ -172,10 +172,35 @@ EOF
 # Ensure ownership before running user-scoped installs and configs
 chown -R wsl:wsl /home/wsl
 
-# Install oh-my-posh as user wsl (not root) and download theme
-su - wsl -c 'curl -fsSL https://ohmyposh.dev/install.sh | bash -s -- -d /home/wsl/.local/bin'
+# Install pinned oh-my-posh release and theme with SHA-256 verification
+omp_version="v33.4.4"
+case "$(uname -m)" in
+    x86_64)
+        omp_asset="posh-linux-amd64"
+        omp_sha256="4c544aec9691b41a8bb20af4534edcf696225a11322a58c28fac088b204608c1"
+        ;;
+    aarch64)
+        omp_asset="posh-linux-arm64"
+        omp_sha256="40a38ddb1da082d73d69d79f0f863071db8a15fe8a9925f8e0bac20ec961c4a1"
+        ;;
+    *)
+        echo "Unsupported architecture for oh-my-posh: $(uname -m)" >&2
+        exit 1
+        ;;
+esac
+omp_tmp="$(mktemp)"
+curl -fsSL "https://github.com/JanDeDobbeleer/oh-my-posh/releases/download/${omp_version}/${omp_asset}" -o "$omp_tmp"
+printf '%s  %s\n' "$omp_sha256" "$omp_tmp" | sha256sum -c -
+install -o wsl -g wsl -m 0755 "$omp_tmp" /home/wsl/.local/bin/oh-my-posh
+rm -f "$omp_tmp"
+
+omp_theme_sha256="ad2e01685b939f21a11990b2982e14fe5de09d02e355b8e82b59eab0ca2082ab"
+omp_theme_tmp="$(mktemp)"
+curl -fsSL "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/${omp_version}/themes/powerlevel10k_lean.omp.json" -o "$omp_theme_tmp"
+printf '%s  %s\n' "$omp_theme_sha256" "$omp_theme_tmp" | sha256sum -c -
 mkdir -p /etc/oh-my-posh/themes
-curl -fsSL https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/refs/heads/main/themes/powerlevel10k_lean.omp.json -o /etc/oh-my-posh/themes/powerlevel10k_lean.omp.json
+install -m 0644 "$omp_theme_tmp" /etc/oh-my-posh/themes/powerlevel10k_lean.omp.json
+rm -f "$omp_theme_tmp"
 tee /home/wsl/.bashrc.d/oh-my-posh << 'EOF'
 eval "$(oh-my-posh init bash --config /etc/oh-my-posh/themes/powerlevel10k_lean.omp.json)"
 EOF

@@ -7,7 +7,7 @@
 - Windows security baseline (VBS/HVCI/ShadowStack, LSA protection, Defender ASR rules, SMB/RPC/UAC hardening)
 - Inbound-only GPO firewall (default-block inbound, Private-scoped app rules, Core Networking rules)
 - Full-drive BitLocker encryption (XTS-AES 256-bit, TPM+PIN by default or `-TpmOnly` for HTPC)
-- Continuous enforcement: policies re-apply at every Group Policy refresh, and a daily/startup `SYSTEM` task (`\windows-11\Enforce`) re-checks policies, firewall rules, telemetry tasks, and removed apps
+- Continuous enforcement: Group Policy refresh re-applies imported policies and GPO firewall rules, and a daily/startup `SYSTEM` task (`\windows-11\Enforce`) re-imports policies and firewall rules when files change and re-checks telemetry tasks and removed apps
 - Policy linting (`scripts\lint-policies.ps1`) and live drift verification (`C:\ProgramData\windows-11\scripts\verify.ps1`)
 - Automated setup for apps, Nerd Fonts, Oh My Posh, VS Code, Sunshine, and optional WSL (Arch / Ubuntu)
 
