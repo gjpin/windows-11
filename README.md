@@ -71,7 +71,12 @@ winget install -e --source winget --id Microsoft.Sysinternals.Autologon --accept
 autologon -accepteula
 
 # 4. Don't require password after sleep
-# Settings -> Accounts -> Sign-in options -> If you've been away, when should Windows require you to sign in again? -> Never
+# Settings -> Accounts -> Sign-in options -> If you've been away, when should Windows require you to sign in again? -> Never (may not work)
+powercfg /SETACVALUEINDEX SCHEME_CURRENT SUB_NONE CONSOLELOCK 0
+powercfg /SETDCVALUEINDEX SCHEME_CURRENT SUB_NONE CONSOLELOCK 0
+powercfg /SETACTIVE SCHEME_CURRENT
+# Note: on Modern Standby (S0) systems (check with `powercfg /a`), CONSOLELOCK may be ignored;
+# set HKCU\Control Panel\Desktop\DelayLockInterval (REG_DWORD) to 0xffffffff instead.
 
 # 5. Disable Xbox Game Bar
 # Settings -> Gaming -> Game Bar -> Allow your controller to open Game Bar -> Off
