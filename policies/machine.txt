@@ -2981,12 +2981,6 @@ SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
 DeferFeatureUpdatesPeriodInDays
 DWORD:30
 
-; No drivers from Windows Update (AMD Software updates GPU and chipset drivers)
-Computer
-SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
-ExcludeWUDriversInQualityUpdate
-DWORD:1
-
 ; Disable Insider preview builds completely (ManagePreviewBuilds=1 enables policy; 0 = disable preview builds, 1 = opt out after next release, 2 = enable)
 Computer
 SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate

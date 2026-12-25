@@ -29,23 +29,29 @@
    .\setup.ps1 -BitLockerTpmOnly
    ```
    - `setup.ps1` can run on its own: it downloads everything else from this repository's `main` branch (push any changes first, or run it from a local clone)
-4. Back up the BitLocker recovery keys (file on the desktop — print or store in KeePass/Bitwarden), then delete the file without using the Recycle Bin:
+4. Open a **standard (non-elevated) PowerShell** (not Run as Administrator), download `setup-user.ps1`, and run it:
+   ```powershell
+   Invoke-WebRequest https://raw.githubusercontent.com/gjpin/windows-11/main/setup-user.ps1 -OutFile setup-user.ps1
+   .\setup-user.ps1
+   ```
+   - Installs user-scoped apps (`Spotify`, `Discord`, `BSManager`, `Windows HDR Calibration`), PowerShell profiles, VS Code settings/extensions, and per-user Explorer tweaks (`setup-user.ps1` refuses to run elevated; works from a local clone or standalone)
+5. Back up the BitLocker recovery keys (file on the desktop — print or store in KeePass/Bitwarden), then delete the file without using the Recycle Bin:
    `Remove-Item -LiteralPath "$env:USERPROFILE\Desktop\BitLocker recovery keys - $env:COMPUTERNAME.txt" -Force`
    - After `C:` has finished encrypting (`manage-bde -status`), run `C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1` again (elevated) to encrypt the data drives (`-TpmOnly` on a gaming HTPC), and back up / delete the updated file
-5. Set home network as Private
-6. Reboot
-7. *(Optional)* Install a WSL distro now that WSL features are active after the reboot:
+6. Set home network as Private
+7. Reboot
+8. *(Optional)* Install a WSL distro now that WSL features are active after the reboot:
    - `wsl --install archlinux` (or `wsl --install Ubuntu-26.04`)
-8. Connect to WireGuard network
-9. Set WireGuard network as Private: ```Set-NetConnectionProfile -InterfaceAlias 'wg0' -NetworkCategory 'Private'```
-10. Enable HDR and Auto HDR (System -> Display -> HDR)
-11. Run Windows HDR Calibration
+9. Connect to WireGuard network
+10. Set WireGuard network as Private: ```Set-NetConnectionProfile -InterfaceAlias 'wg0' -NetworkCategory 'Private'```
+11. Enable HDR and Auto HDR (System -> Display -> HDR)
+12. Run Windows HDR Calibration
 
 ## Gaming HTPC / Console-like features
 > Only apply these steps on a dedicated gaming HTPC (not on laptops or machines storing sensitive credentials): combining TPM-only BitLocker with Autologon removes authentication on physical theft.
 
 ```powershell
-# 1. During initial setup (Step 3 & Step 4), use TPM-only BitLocker instead of TPM+PIN:
+# 1. During initial setup (Step 3 & Step 5), use TPM-only BitLocker instead of TPM+PIN:
 .\setup.ps1 -BitLockerTpmOnly
 # After C: finishes encrypting:
 C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1 -TpmOnly

@@ -23,10 +23,12 @@ function Assert-FileSha256 {
 function Invoke-WingetInstall {
     param(
         [Parameter(Mandatory = $true)][string]$Id,
-        [string]$Source = 'winget'
+        [string]$Source = 'winget',
+        [string]$Scope
     )
     $wingetArgs = @('install', '-e')
     if ($Source) { $wingetArgs += @('--source', $Source) }
+    if ($Scope) { $wingetArgs += @('--scope', $Scope) }
     $wingetArgs += @('--id', $Id, '--accept-source-agreements', '--accept-package-agreements')
     & winget @wingetArgs
     # 0 = installed, -1978335189 (0x8A15002B) = already installed & up to date,
@@ -57,12 +59,6 @@ if (-not (Test-Path -LiteralPath $wingetSettings)) {
 elseif ((Get-Content -LiteralPath $wingetSettings -Raw) -notmatch '"telemetry"') {
     Write-Warning "Add `"telemetry`": { `"disable`": true } to $wingetSettings (winget settings)"
 }
-
-# Create user directories
-New-Item -Path $env:USERPROFILE\apps -ItemType Directory -Force | Out-Null
-New-Item -Path $env:USERPROFILE\scripts -ItemType Directory -Force | Out-Null
-New-Item -Path $env:USERPROFILE\src -ItemType Directory -Force | Out-Null
-New-Item -Path $env:USERPROFILE\.ssh -ItemType Directory -Force | Out-Null
 
 # Disallow wake timers
 powercfg /setdcvalueindex scheme_current 238c9fa8-0aad-41ed-83f4-97be242c8f20 bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d 0
@@ -131,24 +127,8 @@ wsl --install --no-distribution
 # Change powershell execution policy to RemoteSigned (already done by autounattend install)
 # Set-ExecutionPolicy -ExecutionPolicy 'RemoteSigned'
 
-# Install Oh My Posh (note: setup.ps1 runs elevated, so user-scoped installers target this account)
-Invoke-WingetInstall -Id 'JanDeDobbeleer.OhMyPosh'
-
-# Create PowerShell profiles (Windows PowerShell 5.1 and PowerShell 7) without clobbering existing content
-$ohMyPoshInit = 'oh-my-posh init pwsh --config "$env:POSH_THEMES_PATH\powerlevel10k_lean.omp.json" | Invoke-Expression'
-$profilePaths = @(
-    "$env:USERPROFILE\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1",
-    "$env:USERPROFILE\Documents\PowerShell\Profile.ps1"
-)
-foreach ($profilePath in $profilePaths) {
-    New-Item -Path (Split-Path -Parent $profilePath) -ItemType Directory -Force | Out-Null
-    if (-not (Test-Path -LiteralPath $profilePath)) {
-        New-Item -Path $profilePath -ItemType File -Force | Out-Null
-    }
-    if ((Get-Content -LiteralPath $profilePath -Raw -ErrorAction SilentlyContinue) -notmatch [regex]::Escape($ohMyPoshInit)) {
-        Add-Content -LiteralPath $profilePath -Value $ohMyPoshInit
-    }
-}
+# Install Oh My Posh machine-wide (PowerShell profiles are created by setup-user.ps1)
+Invoke-WingetInstall -Id 'JanDeDobbeleer.OhMyPosh' -Scope 'machine'
 
 ################################################
 ##### Nerd Fonts (CaskaydiaMono Nerd Font)
@@ -244,23 +224,22 @@ Remove-Item -LiteralPath "$env:USERPROFILE\OneDrive" -Recurse -Force -ErrorActio
 
 # Applications with --force are only used in packages whose URL is not versioned
 # and the hash may not match.
-# Note: setup.ps1 runs elevated; user-scoped installers target this elevated user account.
+# User-scoped apps (Spotify, Discord, BSManager, Windows HDR Calibration) are installed by
+# setup-user.ps1 in a standard (non-elevated) PowerShell window.
 Invoke-WingetInstall -Id 'Microsoft.PowerShell'
 Invoke-WingetInstall -Id 'Microsoft.VCRedist.2013.x64'
 Invoke-WingetInstall -Id 'Microsoft.VCRedist.2015+.x64'
 Invoke-WingetInstall -Id 'WireGuard.WireGuard'
-Invoke-WingetInstall -Id 'Discord.Discord'
 Invoke-WingetInstall -Id '7zip.7zip'
-Invoke-WingetInstall -Id 'Obsidian.Obsidian'
-Invoke-WingetInstall -Id 'Spotify.Spotify'
+Invoke-WingetInstall -Id 'Obsidian.Obsidian' -Scope 'machine'
 Invoke-WingetInstall -Id 'Brave.Brave'
 # winget install -e --source winget --id DominikReichl.KeePass --accept-source-agreements --accept-package-agreements
 # winget install -e --source winget --id VideoLAN.VLC --accept-source-agreements --accept-package-agreements
 # winget install -e --source winget --id TheDocumentFoundation.LibreOffice --accept-source-agreements --accept-package-agreements
 
 # Git and Github Desktop
-Invoke-WingetInstall -Id 'Git.Git'
-Invoke-WingetInstall -Id 'GitHub.GitHubDesktop'
+Invoke-WingetInstall -Id 'Git.Git' -Scope 'machine'
+Invoke-WingetInstall -Id 'GitHub.GitHubDesktop' -Scope 'machine'
 # Read and write the raw value, so %SystemRoot%-style entries and the REG_EXPAND_SZ type are kept
 $environmentKey = "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
 $machinePath = (Get-Item -Path $environmentKey).GetValue("Path", "", "DoNotExpandEnvironmentNames")
@@ -284,17 +263,13 @@ Invoke-WingetInstall -Id 'GOG.Galaxy'
 
 # VR
 Invoke-WingetInstall -Id 'VirtualDesktop.Streamer'
-Invoke-WingetInstall -Id 'Zagrios.BSManager'
 Invoke-WingetInstall -Id 'Meta.Oculus'
 # winget install 9PCNZPD0ZW44 --accept-source-agreements --accept-package-agreements # Mixed Reality Link
-Invoke-WingetInstall -Id 'SideQuestVR.SideQuest'
+Invoke-WingetInstall -Id 'SideQuestVR.SideQuest' -Scope 'machine'
 # Download ADB drivers: https://developer.oculus.com/downloads/package/oculus-adb-drivers/
 
 # Hardware support
 # winget install -e --source winget --id SteelSeries.GG --accept-source-agreements --accept-package-agreements
-
-# Install Windows HDR Calibration
-Invoke-WingetInstall -Id '9N7F2SM5D1LR' -Source ''
 
 # Game Dev
 # winget install -e --source winget --id Unity.UnityHub --accept-source-agreements --accept-package-agreements
@@ -304,45 +279,8 @@ Invoke-WingetInstall -Id '9N7F2SM5D1LR' -Source ''
 ##### VSCode
 ################################################
 
-# Install VSCode
-Invoke-WingetInstall -Id 'Microsoft.VisualStudioCode'
-
-# Create VSCode settings directory
-New-Item -Path $env:USERPROFILE\AppData\Roaming\Code\User -ItemType Directory -Force | Out-Null
-
-# Import VSCode settings (local checkout first, fallback to GitHub main)
-$vscodeSettingsDest = "$env:USERPROFILE\AppData\Roaming\Code\User\settings.json"
-if ($PSScriptRoot -and (Test-Path -LiteralPath "$PSScriptRoot\configs\vscode\settings.json")) {
-    Copy-Item -LiteralPath "$PSScriptRoot\configs\vscode\settings.json" -Destination $vscodeSettingsDest -Force
-}
-else {
-    Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/configs/vscode/settings.json" `
-        -OutFile $vscodeSettingsDest
-}
-
-# Install VSCode extensions directly via code.cmd (works even before PATH refreshes)
-$codeCmd = @(
-    "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd",
-    "$env:ProgramFiles\Microsoft VS Code\bin\code.cmd",
-    (Get-Command code -ErrorAction SilentlyContinue).Source
-) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
-
-if ($codeCmd) {
-    foreach ($ext in 'ms-vscode-remote.remote-wsl', 'ms-vscode.powershell') {
-        & $codeCmd --install-extension $ext
-        if ($LASTEXITCODE -ne 0) {
-            $msg = "VS Code extension install failed: $ext (exit code $LASTEXITCODE)"
-            Write-Warning $msg
-            $script:SetupFailures.Add($msg)
-        }
-    }
-}
-else {
-    $msg = 'Could not locate code.cmd; skipped VS Code extension installation'
-    Write-Warning $msg
-    $script:SetupFailures.Add($msg)
-}
+# Install VSCode machine-wide (user settings and extensions are configured by setup-user.ps1)
+Invoke-WingetInstall -Id 'Microsoft.VisualStudioCode' -Scope 'machine'
 
 ################################################
 ##### Development
@@ -488,58 +426,6 @@ foreach ($sunshineFile in 'apps.json', 'sunshine.conf') {
 }
 
 ################################################
-##### Disable grouping by date in Downloads directory
-################################################
-
-# References:
-# https://answers.microsoft.com/en-us/windows/forum/all/completely-disable-file-grouping-always-everywhere/ac31a227-f585-4b0a-ab2e-a557828eaec5
-
-$RegExe = "$env:SystemRoot\System32\Reg.exe" 
-$File = "$env:Temp\Temp.reg" 
-$Key = 'HKLM\Software\Microsoft\Windows\CurrentVersion\Explorer\FolderTypes\{885a186e-a440-4ada-812b-db871b942259}' 
-& $RegExe Export $Key $File /y 
-$Data = Get-Content $File 
-$Data = $Data -Replace 'HKEY_LOCAL_MACHINE', 'HKEY_CURRENT_USER' 
-$Data = $Data -Replace '"GroupBy"="System.DateModified"', '"GroupBy"=""' 
-$Data | Out-File $File 
-& $RegExe Import $File 
-Remove-Item -LiteralPath $File -Force -ErrorAction SilentlyContinue
-$Key = 'HKCU\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell' 
-& $RegExe Delete "$Key\BagMRU" /f 
-& $RegExe Delete "$Key\Bags" /f
-
-################################################
-##### Disable Explorer Automatic Folder Discovery
-################################################
-
-# Runs after the Downloads block above, which deletes the same Bags key
-
-# Previously detected folders
-$bags = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags"
-
-# Folder types lookup table
-$bagMRU = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\BagMRU"
-
-# Flush Explorer view database
-Remove-Item -Path $bags -Recurse -Force -ErrorAction SilentlyContinue
-Write-Host "Removed $bags"
-
-Remove-Item -Path $bagMRU -Recurse -Force -ErrorAction SilentlyContinue
-Write-Host "Removed $bagMRU"
-
-# Every folder
-$allFolders = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell"
-
-if (!(Test-Path $allFolders)) {
-    New-Item -Path $allFolders -Force
-    Write-Host "Created $allFolders"
-}
-
-# Generic view
-New-ItemProperty -Path $allFolders -Name "FolderType" -Value "NotSpecified" -PropertyType String -Force
-Write-Host "Set FolderType to NotSpecified"
-
-################################################
 ##### Apply local group policies
 ################################################
 
@@ -566,6 +452,7 @@ $installEnforce = if ($PSScriptRoot -and (Test-Path "$PSScriptRoot\scripts\insta
     "$PSScriptRoot\scripts\install-enforce.ps1"
 }
 else {
+    New-Item -Path "$env:USERPROFILE\scripts" -ItemType Directory -Force | Out-Null
     Invoke-WebRequest `
         -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/scripts/install-enforce.ps1" `
         -OutFile "$env:USERPROFILE\scripts\install-enforce.ps1"
@@ -594,6 +481,7 @@ if (-not (Test-Path -LiteralPath $enableBitLocker)) {
         "$PSScriptRoot\scripts\enable-bitlocker.ps1"
     }
     else {
+        New-Item -Path "$env:USERPROFILE\scripts" -ItemType Directory -Force | Out-Null
         Invoke-WebRequest `
             -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/scripts/enable-bitlocker.ps1" `
             -OutFile "$env:USERPROFILE\scripts\enable-bitlocker.ps1"
