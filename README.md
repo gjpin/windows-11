@@ -40,8 +40,9 @@
    - After `C:` has finished encrypting (`manage-bde -status`), run `C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1 -TpmPin` again (elevated) to encrypt the data drives (`-TpmOnly` on a gaming HTPC), and back up / delete the updated file
 6. Set home network as Private
 7. Reboot
-8. *(Optional)* Install a WSL distro now that WSL features are active after the reboot:
-   - `wsl --install archlinux` (or `wsl --install Ubuntu-26.04`)
+8. *(Optional)* Install a WSL distro now that WSL features are active after the reboot, then configure it with the matching script in `wsl/`:
+   - Arch Linux: `wsl --install archlinux`, then run `wsl/wsl-arch-linux.sh` inside the distro (as `root`; creates user `wsl`, installs dev/cloud packages, and configures `/etc/wsl.conf`)
+   - Ubuntu: `wsl --install Ubuntu-26.04`, then run `wsl/wsl-ubuntu.sh` inside the distro (as your normal WSL user; installs `fnm`/Node LTS and Docker)
 9. Connect to WireGuard network
 10. Set WireGuard network as Private: ```Set-NetConnectionProfile -InterfaceAlias 'wg0' -NetworkCategory 'Private'```
 11. Enable HDR and Auto HDR (System -> Display -> HDR)
