@@ -1,29 +1,30 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-Turns on BitLocker for the OS drive (TPM+PIN by default, or TPM-only with -TpmOnly) and every
-internal data drive (auto-unlock), XTS-AES 256-bit.
+Turns on BitLocker for the OS drive (explicit -TpmPin for normal PCs/laptops, or -TpmOnly for
+a gaming HTPC) and every internal data drive (auto-unlock), XTS-AES 256-bit.
 
 .DESCRIPTION
 Safe to run more than once. USB and SD drives are never touched. For each drive:
   - not encrypted: adds a recovery password, then encrypts the whole drive with XTS-AES 256-bit
-    (OS drive: TPM+PIN protector by default, or TPM-only with -TpmOnly for a gaming HTPC;
-     data drives: unlocked automatically with the OS drive);
+    (OS drive: TPM+PIN protector with -TpmPin for normal PCs/laptops, or TPM-only with -TpmOnly
+     for a gaming HTPC; data drives: unlocked automatically with the OS drive);
   - already encrypted (for example by Windows' automatic device encryption, which leaves the key
     in the clear on local-account PCs): adds the missing TPM+PIN (or TPM) / recovery password
     protectors and turns protection on. It does not re-encrypt, so the existing method is kept;
     the script warns if that is not XTS-AES 256-bit.
 
-All recovery passwords are written to a restricted-ACL text file on the desktop. Back them up
-(on paper or in a password manager such as KeePass/Bitwarden), then delete the file with
-Remove-Item (not Explorer Delete, which moves it to the Recycle Bin).
+All recovery passwords are written to a restricted-ACL text file on the desktop whenever a new
+recovery password is created (or when -ExportRecoveryKeys is passed). Back them up (on paper or
+in a password manager such as KeePass/Bitwarden), then delete the file with Remove-Item (not
+Explorer Delete, which moves it to the Recycle Bin).
 
 Data drives are only encrypted once the OS drive is protected, so they can unlock automatically.
 On a fresh install, run the script a second time after the OS drive has finished encrypting
 (check with manage-bde -status). The recovery file then lists every drive.
 
 .EXAMPLE
-.\scripts\enable-bitlocker.ps1
+.\scripts\enable-bitlocker.ps1 -TpmPin
 
 .EXAMPLE
 .\scripts\enable-bitlocker.ps1 -TpmOnly
@@ -31,11 +32,20 @@ On a fresh install, run the script a second time after the OS drive has finished
 [CmdletBinding()]
 param(
     [string]$RecoveryFile = (Join-Path ([Environment]::GetFolderPath('Desktop')) "BitLocker recovery keys - $env:COMPUTERNAME.txt"),
-    # Use TPM-only (no pre-boot PIN); intended for a gaming HTPC with autologon / controller wake
-    [switch]$TpmOnly
+    # Use TPM+PIN (normal PC / laptop)
+    [switch]$TpmPin,
+    # Use TPM-only (no pre-boot PIN; intended for a gaming HTPC with autologon / controller wake)
+    [switch]$TpmOnly,
+    # Always write the recovery key file on the desktop even if no new recovery password was created
+    [switch]$ExportRecoveryKeys
 )
 
 $ErrorActionPreference = 'Stop'
+
+if ($TpmPin -eq $TpmOnly) {
+    throw 'Specify exactly one of -TpmPin (normal PC/laptop) or -TpmOnly (gaming HTPC).'
+}
+$script:recoveryKeyCreated = $false
 
 $tpm = Get-Tpm
 if (-not $tpm.TpmPresent -or -not $tpm.TpmReady) {
@@ -51,6 +61,7 @@ function Add-RecoveryPasswordIfMissing {
     param([string]$MountPoint)
     $volume = Get-BitLockerVolume -MountPoint $MountPoint
     if (-not (Test-Protector $volume 'RecoveryPassword')) {
+        $script:recoveryKeyCreated = $true
         Add-BitLockerKeyProtector -MountPoint $MountPoint -RecoveryPasswordProtector | Out-Null
         Write-Host "${MountPoint} added a recovery password"
     }
@@ -201,6 +212,7 @@ try {
         # One drive failing does not stop the others
         try {
             if ($status -eq 'FullyDecrypted') {
+                $script:recoveryKeyCreated = $true
                 Enable-BitLocker -MountPoint $mount -EncryptionMethod XtsAes256 -RecoveryPasswordProtector | Out-Null
                 Write-Host "${mount} encryption started (XTS-AES 256-bit, full drive)"
             }
@@ -229,7 +241,9 @@ try {
     }
 }
 finally {
-    Write-RecoveryFile
+    if ($script:recoveryKeyCreated -or $ExportRecoveryKeys) {
+        Write-RecoveryFile
+    }
 }
 
 Get-BitLockerVolume | Format-Table MountPoint, VolumeStatus, EncryptionMethod, EncryptionPercentage, ProtectionStatus, AutoUnlockEnabled -AutoSize

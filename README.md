@@ -6,7 +6,7 @@
 - AI features disabled across Windows (Recall, Copilot, Click to Do, Paint, Notepad) and browsers
 - Windows security baseline (VBS/HVCI/ShadowStack, LSA protection, Defender ASR rules, SMB/RPC/UAC hardening)
 - Inbound-only GPO firewall (default-block inbound, Private-scoped app rules, Core Networking rules)
-- Full-drive BitLocker encryption (XTS-AES 256-bit, TPM+PIN by default or `-TpmOnly` for HTPC)
+- Full-drive BitLocker encryption (XTS-AES 256-bit, `-BitLockerTpmPin` / `-TpmPin` for normal PCs or `-BitLockerTpmOnly` / `-TpmOnly` for HTPC)
 - Continuous enforcement: Group Policy refresh re-applies imported policies and GPO firewall rules, and a daily/startup `SYSTEM` task (`\windows-11\Enforce`) re-imports policies and firewall rules when files change and re-checks telemetry tasks and removed apps
 - Policy linting (`scripts\lint-policies.ps1`) and live drift verification (`C:\ProgramData\windows-11\scripts\verify.ps1`)
 - Automated setup for apps, Nerd Fonts, Oh My Posh, VS Code, Sunshine, and optional WSL (Arch / Ubuntu)
@@ -23,7 +23,7 @@
    Invoke-WebRequest https://raw.githubusercontent.com/gjpin/windows-11/main/setup.ps1 -OutFile setup.ps1
 
    # Normal PC / laptop (TPM + PIN BitLocker):
-   .\setup.ps1
+   .\setup.ps1 -BitLockerTpmPin
 
    # Gaming HTPC (TPM-only BitLocker, no pre-boot PIN):
    .\setup.ps1 -BitLockerTpmOnly
@@ -37,7 +37,7 @@
    - Installs user-scoped apps (`Spotify`, `Discord`, `BSManager`, `Windows HDR Calibration`), PowerShell profiles, VS Code settings/extensions, and per-user Explorer tweaks (`setup-user.ps1` refuses to run elevated; works from a local clone or standalone)
 5. Back up the BitLocker recovery keys (file on the desktop — print or store in KeePass/Bitwarden), then delete the file without using the Recycle Bin:
    `Remove-Item -LiteralPath "$env:USERPROFILE\Desktop\BitLocker recovery keys - $env:COMPUTERNAME.txt" -Force`
-   - After `C:` has finished encrypting (`manage-bde -status`), run `C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1` again (elevated) to encrypt the data drives (`-TpmOnly` on a gaming HTPC), and back up / delete the updated file
+   - After `C:` has finished encrypting (`manage-bde -status`), run `C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1 -TpmPin` again (elevated) to encrypt the data drives (`-TpmOnly` on a gaming HTPC), and back up / delete the updated file
 6. Set home network as Private
 7. Reboot
 8. *(Optional)* Install a WSL distro now that WSL features are active after the reboot:

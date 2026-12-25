@@ -3027,7 +3027,7 @@ FDVEncryptionType
 DWORD:1
 
 ; Startup: allow TPM (UseTPM=2) and TPM+PIN (UseTPMPIN=2), no BitLocker without a TPM.
-; enable-bitlocker.ps1 uses TPM+PIN by default (or -TpmOnly for a gaming HTPC).
+; enable-bitlocker.ps1 requires either -TpmPin (normal PC/laptop) or -TpmOnly (gaming HTPC).
 ; For strict GPO-enforced TPM+PIN only (forbidding TPM-only), set UseTPM=0 and UseTPMPIN=1.
 Computer
 SOFTWARE\Policies\Microsoft\FVE

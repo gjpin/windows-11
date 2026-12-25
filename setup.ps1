@@ -1,11 +1,17 @@
 #Requires -RunAsAdministrator
 [CmdletBinding()]
 param(
-    # Pass -BitLockerTpmOnly on a gaming HTPC (TPM without pre-boot PIN); normal PCs/laptops use TPM+PIN
+    # Normal PC / laptop: encrypt OS drive with TPM + pre-boot PIN
+    [switch]$BitLockerTpmPin,
+    # Gaming HTPC: encrypt OS drive with TPM only (no pre-boot PIN)
     [switch]$BitLockerTpmOnly
 )
 
 $ErrorActionPreference = 'Stop'
+
+if ($BitLockerTpmPin -eq $BitLockerTpmOnly) {
+    throw 'Specify exactly one of -BitLockerTpmPin (normal PC/laptop) or -BitLockerTpmOnly (gaming HTPC).'
+}
 $script:SetupFailures = New-Object System.Collections.Generic.List[string]
 
 function Assert-FileSha256 {
@@ -31,9 +37,14 @@ function Invoke-WingetInstall {
     if ($Scope) { $wingetArgs += @('--scope', $Scope) }
     $wingetArgs += @('--id', $Id, '--accept-source-agreements', '--accept-package-agreements')
     & winget @wingetArgs
-    # 0 = installed, -1978335189 (0x8A15002B) = already installed & up to date,
-    # -1978335212 (0x8A150014) = package already installed
-    if ($LASTEXITCODE -notin 0, -1978335189, -1978335212) {
+    # 0 = installed, 0x8A15002B = UPDATE_NOT_APPLICABLE, 0x8A15004F = UPGRADE_VERSION_NOT_NEWER,
+    # 0x8A150061 = PACKAGE_ALREADY_INSTALLED, 0x8A150109 = INSTALL_REBOOT_REQUIRED_TO_FINISH,
+    # 0x8A15010D = INSTALL_ALREADY_INSTALLED
+    $okExitCodes = @(0, 0x8A15002B, 0x8A15004F, 0x8A150061, 0x8A150109, 0x8A15010D)
+    if ($LASTEXITCODE -eq 0x8A150109) {
+        Write-Host "winget install $Id requires a reboot to finish" -ForegroundColor Yellow
+    }
+    elseif ($LASTEXITCODE -notin $okExitCodes) {
         $msg = "winget install $Id failed (exit code $LASTEXITCODE)"
         Write-Warning $msg
         $script:SetupFailures.Add($msg)
@@ -155,8 +166,11 @@ Expand-Archive `
 $FontList = Get-ChildItem -Path "$FontFolder\*" -Include ('*.fon', '*.otf', '*.ttc', '*.ttf')
 
 foreach ($Font in $FontList) {
-    Write-Host 'Installing font -' $Font.BaseName
-    Copy-Item -LiteralPath $Font.FullName -Destination "C:\Windows\Fonts" -Force
+    $destFont = Join-Path 'C:\Windows\Fonts' $Font.Name
+    if (-not (Test-Path -LiteralPath $destFont)) {
+        Write-Host 'Installing font -' $Font.BaseName
+        Copy-Item -LiteralPath $Font.FullName -Destination $destFont -Force
+    }
     $fontRegName = switch ($Font.Extension.ToLowerInvariant()) {
         '.ttf' { "$($Font.BaseName) (TrueType)" }
         '.ttc' { "$($Font.BaseName) (TrueType)" }
@@ -469,12 +483,12 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 ################################################
-##### BitLocker (XTS-AES 256-bit, TPM+PIN by default or -BitLockerTpmOnly for HTPC)
+##### BitLocker (XTS-AES 256-bit, -BitLockerTpmPin or -BitLockerTpmOnly)
 ################################################
 
 # The BitLocker policies above must be applied first.
-# Run C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1 a second time once C: has finished
-# encrypting, so the data drives get encrypted with auto-unlock too.
+# Run C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1 (-TpmPin or -TpmOnly) a second time
+# once C: has finished encrypting, so the data drives get encrypted with auto-unlock too.
 $enableBitLocker = "C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1"
 if (-not (Test-Path -LiteralPath $enableBitLocker)) {
     $enableBitLocker = if ($PSScriptRoot -and (Test-Path -LiteralPath "$PSScriptRoot\scripts\enable-bitlocker.ps1")) {
@@ -488,7 +502,12 @@ if (-not (Test-Path -LiteralPath $enableBitLocker)) {
         "$env:USERPROFILE\scripts\enable-bitlocker.ps1"
     }
 }
-& $enableBitLocker -TpmOnly:$BitLockerTpmOnly
+if ($BitLockerTpmOnly) {
+    & $enableBitLocker -TpmOnly
+}
+else {
+    & $enableBitLocker -TpmPin
+}
 
 if ($script:SetupFailures.Count -gt 0) {
     Write-Warning "setup.ps1 completed with $($script:SetupFailures.Count) failure(s):"

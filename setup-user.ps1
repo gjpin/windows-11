@@ -19,9 +19,14 @@ function Invoke-WingetInstall {
     if ($Source) { $wingetArgs += @('--source', $Source) }
     $wingetArgs += @('--id', $Id, '--accept-source-agreements', '--accept-package-agreements')
     & winget @wingetArgs
-    # 0 = installed, -1978335189 (0x8A15002B) = already installed & up to date,
-    # -1978335212 (0x8A150014) = package already installed
-    if ($LASTEXITCODE -notin 0, -1978335189, -1978335212) {
+    # 0 = installed, 0x8A15002B = UPDATE_NOT_APPLICABLE, 0x8A15004F = UPGRADE_VERSION_NOT_NEWER,
+    # 0x8A150061 = PACKAGE_ALREADY_INSTALLED, 0x8A150109 = INSTALL_REBOOT_REQUIRED_TO_FINISH,
+    # 0x8A15010D = INSTALL_ALREADY_INSTALLED
+    $okExitCodes = @(0, 0x8A15002B, 0x8A15004F, 0x8A150061, 0x8A150109, 0x8A15010D)
+    if ($LASTEXITCODE -eq 0x8A150109) {
+        Write-Host "winget install $Id requires a reboot to finish" -ForegroundColor Yellow
+    }
+    elseif ($LASTEXITCODE -notin $okExitCodes) {
         $msg = "winget install $Id failed (exit code $LASTEXITCODE)"
         Write-Warning $msg
         $script:SetupFailures.Add($msg)
