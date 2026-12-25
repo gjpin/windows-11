@@ -85,8 +85,19 @@ wsl --import ArchLinux $env:USERPROFILE\WSL\ArchLinux $env:USERPROFILE\Downloads
 ##### Development
 ################################################
 
+# Trust ASP.NET Core HTTPS certificate (run in a new shell after the .NET SDK is installed)
+# https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl?view=aspnetcore-7.0&tabs=visual-studio#trust-the-aspnet-core-https-development-certificate-on-windows-and-macos
+dotnet --info
+dotnet dev-certs https --trust
+
 # Install Python 3.12
 winget install -e --id Python.Python.3.12
+
+# Install Python 3.13 and uv
+# Settings -> Apps -> Advanced app settings -> App Execution Aliases -> Disable python/python3
+winget install -e --source winget --id Python.Python.3.13
+winget install -e --id astral-sh.uv
+& "$env:USERPROFILE\AppData\Local\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe\uv.exe" python install 3.13
 
 # VS Code: C# Dev Kit
 $codeCmd = @(
@@ -101,6 +112,83 @@ if (-not $codeCmd) {
 
 # Install Ollama (local models only)
 winget install -e --source winget --id Ollama.Ollama
+
+# Install Go
+winget install -e --source winget --id GoLang.Go
+
+# Install Docker / Podman
+winget install -e --source winget --id Docker.DockerDesktop
+winget install -e --source winget --id RedHat.Podman
+winget install -e --source winget --id RedHat.Podman-Desktop
+
+# Install Kubernetes CLIs and Kind
+winget install -e --source winget --id Kubernetes.kubectl
+winget install -e --source winget --id ahmetb.kubectx
+winget install -e --source winget --id Derailed.k9s
+winget install -e --source winget --id Kubernetes.kind
+
+# Install Android Studio
+winget install -e --id Google.AndroidStudio
+
+# Add Android platform tools and emulator to User PATH (never Machine PATH for user-writable directories)
+[Environment]::SetEnvironmentVariable("Path", ([Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\AppData\Local\Android\Sdk\platform-tools"), "User")
+[Environment]::SetEnvironmentVariable("Path", ([Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\AppData\Local\Android\Sdk\emulator"), "User")
+
+# Install Miniconda and add to User PATH
+winget install -e --id Anaconda.Miniconda3
+[Environment]::SetEnvironmentVariable("Path", ([Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\miniconda3"), "User")
+[Environment]::SetEnvironmentVariable("Path", ([Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\miniconda3\Scripts"), "User")
+[Environment]::SetEnvironmentVariable("Path", ([Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\miniconda3\Library\bin"), "User")
+
+# Install database GUIs
+winget install -e --source winget --id beekeeper-studio.beekeeper-studio
+winget install -e --source winget --id DBBrowserForSQLite.DBBrowserForSQLite
+
+# Game Dev
+winget install -e --source winget --id Unity.UnityHub
+winget install -e --source winget --id Microsoft.VisualStudio.2022.Community
+
+################################################
+##### Optional applications
+################################################
+
+winget install -e --source winget --id DominikReichl.KeePass --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id VideoLAN.VLC --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id TheDocumentFoundation.LibreOffice --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id SteelSeries.GG --accept-source-agreements --accept-package-agreements
+
+# Gaming / PlayStation / Emulators / VR
+winget install -e --source winget --id Playnite.Playnite --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id PlayStation.PSRemotePlay --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id PlayStation.PSPlus --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id Stenzek.DuckStation --accept-source-agreements --accept-package-agreements
+winget install -e --source winget --id PCSX2Team.PCSX2 --accept-source-agreements --accept-package-agreements
+winget install 9PCNZPD0ZW44 --accept-source-agreements --accept-package-agreements # Mixed Reality Link
+
+# Uninstall Edge
+winget uninstall Microsoft.Edge
+
+################################################
+##### Syncthing (installation + autostart)
+################################################
+
+winget install -e --id Syncthing.Syncthing
+
+# Autostart Syncthing
+$action = New-ScheduledTaskAction -Execute "$env:USERPROFILE\apps\syncthing\syncthing.exe" -Argument "--no-console --no-browser"
+$trigger = New-ScheduledTaskTrigger -AtLogon -User "$env:USERNAME"
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -DontStopOnIdleEnd -ExecutionTimeLimit 0
+$principal = New-ScheduledTaskPrincipal -UserID "$env:USERNAME" -LogonType S4U
+$task = New-ScheduledTask -Action $action -Trigger $trigger -Settings $settings -Principal $principal
+Register-ScheduledTask -TaskName "Syncthing" -InputObject $task
+
+################################################
+##### Windows Sandbox
+################################################
+
+# References:
+# https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-overview
+Enable-WindowsOptionalFeature -FeatureName "Containers-DisposableClientVM" -All -Online -NoRestart
 
 ################################################
 ##### Update winget-cli

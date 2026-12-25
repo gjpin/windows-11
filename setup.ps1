@@ -215,15 +215,10 @@ if ($lgpoSig.Status -ne 'Valid' -or $lgpoSig.SignerCertificate.Subject -notlike 
 # Delete OneDrive folder if present
 Remove-Item -LiteralPath "$env:USERPROFILE\OneDrive" -Recurse -Force -ErrorAction SilentlyContinue
 
-# Uninstall Edge
-# winget uninstall Microsoft.Edge
-
 ################################################
 ##### Install applications
 ################################################
 
-# Applications with --force are only used in packages whose URL is not versioned
-# and the hash may not match.
 # User-scoped apps (Spotify, Discord, BSManager, Windows HDR Calibration) are installed by
 # setup-user.ps1 in a standard (non-elevated) PowerShell window.
 Invoke-WingetInstall -Id 'Microsoft.PowerShell'
@@ -233,9 +228,6 @@ Invoke-WingetInstall -Id 'WireGuard.WireGuard'
 Invoke-WingetInstall -Id '7zip.7zip'
 Invoke-WingetInstall -Id 'Obsidian.Obsidian' -Scope 'machine'
 Invoke-WingetInstall -Id 'Brave.Brave' -Scope 'machine'
-# winget install -e --source winget --id DominikReichl.KeePass --accept-source-agreements --accept-package-agreements
-# winget install -e --source winget --id VideoLAN.VLC --accept-source-agreements --accept-package-agreements
-# winget install -e --source winget --id TheDocumentFoundation.LibreOffice --accept-source-agreements --accept-package-agreements
 
 # Git and Github Desktop
 Invoke-WingetInstall -Id 'Git.Git' -Scope 'machine'
@@ -251,29 +243,12 @@ if ($machinePath -notlike "*C:\Program Files\Git\bin*") {
 Invoke-WingetInstall -Id 'Valve.Steam'
 Invoke-WingetInstall -Id 'EpicGames.EpicGamesLauncher'
 Invoke-WingetInstall -Id 'GOG.Galaxy'
-# winget install -e --source winget --id Playnite.Playnite --accept-source-agreements --accept-package-agreements
-
-# Playstation
-# winget install -e --source winget --id PlayStation.PSRemotePlay --accept-source-agreements --accept-package-agreements
-# winget install -e --source winget --id PlayStation.PSPlus --accept-source-agreements --accept-package-agreements
-
-# Emulators
-# winget install -e --source winget --id Stenzek.DuckStation --accept-source-agreements --accept-package-agreements
-# winget install -e --source winget --id PCSX2Team.PCSX2 --accept-source-agreements --accept-package-agreements
 
 # VR
 Invoke-WingetInstall -Id 'VirtualDesktop.Streamer'
 Invoke-WingetInstall -Id 'Meta.Oculus'
-# winget install 9PCNZPD0ZW44 --accept-source-agreements --accept-package-agreements # Mixed Reality Link
 Invoke-WingetInstall -Id 'SideQuestVR.SideQuest' -Scope 'machine'
 # Download ADB drivers: https://developer.oculus.com/downloads/package/oculus-adb-drivers/
-
-# Hardware support
-# winget install -e --source winget --id SteelSeries.GG --accept-source-agreements --accept-package-agreements
-
-# Game Dev
-# winget install -e --source winget --id Unity.UnityHub --accept-source-agreements --accept-package-agreements
-# winget install -e --source winget --id Microsoft.VisualStudio.2022.Community --accept-source-agreements --accept-package-agreements
 
 ################################################
 ##### VSCode
@@ -288,82 +263,14 @@ Invoke-WingetInstall -Id 'Microsoft.VisualStudioCode' -Scope 'machine'
 
 # References:
 # https://learn.microsoft.com/en-us/dotnet/core/tools/telemetry#how-to-opt-out
-# https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl?view=aspnetcore-7.0&tabs=visual-studio#trust-the-aspnet-core-https-development-certificate-on-windows-and-macos
 
 # Install .NET SDK/Runtimes (LTS)
 Invoke-WingetInstall -Id 'Microsoft.DotNet.SDK.10'
 Invoke-WingetInstall -Id 'Microsoft.DotNet.Runtime.10'
 Invoke-WingetInstall -Id 'Microsoft.DotNet.DesktopRuntime.10'
 
-# Install Ollama
-# winget install -e --source winget --id Ollama.Ollama
-
-# Install Beekeper Studio
-# winget install -e --source winget --id beekeeper-studio.beekeeper-studio
-
-# Install Python and uv
-# Settings -> Apps -> Advanced app settings -> App Execution Aliases -> Disabled python/python3
-# winget install -e --source winget --id Python.Python.3.13
-# winget install -e --id astral-sh.uv
-# & "$env:USERPROFILE\AppData\Local\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe\uv.exe" python install 3.13
-
-#
-# Trust ASP.NET Core HTTPS certificate
-# MUST BE DONE IN A NEW SHELL AFTER SDK IS INSTALLED
-#
-# dotnet --info
-# dotnet dev-certs https --trust
-
-# Install Go
-# winget install -e --source winget --id GoLang.Go
-
-# Install Docker
-# winget install -e --source winget --id Docker.DockerDesktop
-# winget install -e --source winget --id RedHat.Podman
-# winget install -e --source winget --id RedHat.Podman-Desktop
-
-# Install Kubernetes CLIs
-# winget install -e --source winget --id Kubernetes.kubectl
-# winget install -e --source winget --id ahmetb.kubectx
-# winget install -e --source winget --id Derailed.k9s
-
-# Install Kind
-# winget install -e --source winget --id Kubernetes.kind
-
 # Install JDK Temurin LTS
-# winget install -e --id EclipseAdoptium.Temurin.25.JDK
-
-# Install Android Studio
-# winget install -e --id Google.AndroidStudio
-
-# Add Android platform tools and emulator to User PATH (never Machine PATH for user-writable directories)
-# [Environment]::SetEnvironmentVariable("Path", ([Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\AppData\Local\Android\Sdk\platform-tools"), "User")
-# [Environment]::SetEnvironmentVariable("Path", ([Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\AppData\Local\Android\Sdk\emulator"), "User")
-
-# Install miniconda
-# winget install -e --id Anaconda.Miniconda3
-# [Environment]::SetEnvironmentVariable("Path", $env:Path + ";$env:USERPROFILE\miniconda3", "User")
-# [Environment]::SetEnvironmentVariable("Path", $env:Path + ";$env:USERPROFILE\miniconda3\Scripts", "User")
-# [Environment]::SetEnvironmentVariable("Path", $env:Path + ";$env:USERPROFILE\miniconda3\Library\bin", "User")
-
-# Install databases GUIs
-# winget install -e --id beekeeper-studio.beekeeper-studio
-# winget install -e --id DBBrowserForSQLite.DBBrowserForSQLite
-
-################################################
-##### Syncthing (installation + autostart + autoupdate)
-################################################
-
-# Install Syncthing
-# winget install -e --id Syncthing.Syncthing
-
-# Autostart syncthing
-# $action = New-ScheduledTaskAction -Execute "$env:USERPROFILE\apps\syncthing\syncthing.exe" -Argument "--no-console --no-browser"
-# $trigger = New-ScheduledTaskTrigger -AtLogon -User "$env:USERNAME"
-# $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -DontStopOnIdleEnd -ExecutionTimeLimit 0
-# $principal = New-ScheduledTaskPrincipal -UserID "$env:USERNAME" -LogonType S4U
-# $task = New-ScheduledTask -Action $action -Trigger $trigger -Settings $settings -Principal $principal
-# Register-ScheduledTask -TaskName "Syncthing" -InputObject $task
+Invoke-WingetInstall -Id 'EclipseAdoptium.Temurin.25.JDK' -Scope 'machine'
 
 ################################################
 ##### Virtualization
@@ -372,7 +279,6 @@ Invoke-WingetInstall -Id 'Microsoft.DotNet.DesktopRuntime.10'
 # References:
 # https://learn.microsoft.com/en-us/virtualization/hyper-v-on-windows/quick-start/enable-hyper-v
 # https://learn.microsoft.com/en-us/powershell/module/dism/enable-windowsoptionalfeature?view=windowsserver2022-ps
-# https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-overview
 
 # Enable Hyper-V
 Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All -NoRestart
@@ -380,15 +286,9 @@ Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All -NoRes
 # Enable Windows Hypervisor Platform
 Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -NoRestart
 
-# Enable Windows Sandbox 
-# Enable-WindowsOptionalFeature -FeatureName "Containers-DisposableClientVM" -All -Online -NoRestart
-
 ################################################
 ##### Sunshine
 ################################################
-
-# Helper to set resolution/frequency/HDR
-# Install-Module -Name WindowsDisplayManager -RequiredVersion 1.1.1 -Scope AllUsers
 
 # Download and install pinned WindowsDisplayManager powershell module (SHA-256 verified)
 # GitHub archive wraps files in a top-level WindowsDisplayManager-<sha>\ folder, so flatten it
