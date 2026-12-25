@@ -54,8 +54,14 @@ New-Item -Path $env:USERPROFILE\src -ItemType Directory -Force | Out-Null
 New-Item -Path $env:USERPROFILE\.ssh -ItemType Directory -Force | Out-Null
 
 ################################################
-##### PowerShell profiles
+##### PowerShell
 ################################################
+
+# References:
+# https://learn.microsoft.com/en-us/windows/terminal/tutorials/custom-prompt-setup
+
+# Install Oh My Posh (latest manifest is AppX/MSIX with no machine scope)
+Invoke-WingetInstall -Id 'JanDeDobbeleer.OhMyPosh'
 
 # Create PowerShell profiles (Windows PowerShell 5.1 and PowerShell 7) without clobbering existing content
 $ohMyPoshInit = 'oh-my-posh init pwsh --config "$env:POSH_THEMES_PATH\powerlevel10k_lean.omp.json" | Invoke-Expression'

@@ -128,20 +128,6 @@ if ($regExit -notin 0, 1) {
 wsl --install --no-distribution
 
 ################################################
-##### Powershell
-################################################
-
-# References:
-# https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/set-executionpolicy?view=powershell-7.4
-# https://learn.microsoft.com/en-us/windows/terminal/tutorials/custom-prompt-setup
-
-# Change powershell execution policy to RemoteSigned (already done by autounattend install)
-# Set-ExecutionPolicy -ExecutionPolicy 'RemoteSigned'
-
-# Install Oh My Posh machine-wide (PowerShell profiles are created by setup-user.ps1)
-Invoke-WingetInstall -Id 'JanDeDobbeleer.OhMyPosh' -Scope 'machine'
-
-################################################
 ##### Nerd Fonts (CaskaydiaMono Nerd Font)
 ################################################
 
@@ -246,7 +232,7 @@ Invoke-WingetInstall -Id 'Microsoft.VCRedist.2015+.x64'
 Invoke-WingetInstall -Id 'WireGuard.WireGuard'
 Invoke-WingetInstall -Id '7zip.7zip'
 Invoke-WingetInstall -Id 'Obsidian.Obsidian' -Scope 'machine'
-Invoke-WingetInstall -Id 'Brave.Brave'
+Invoke-WingetInstall -Id 'Brave.Brave' -Scope 'machine'
 # winget install -e --source winget --id DominikReichl.KeePass --accept-source-agreements --accept-package-agreements
 # winget install -e --source winget --id VideoLAN.VLC --accept-source-agreements --accept-package-agreements
 # winget install -e --source winget --id TheDocumentFoundation.LibreOffice --accept-source-agreements --accept-package-agreements
