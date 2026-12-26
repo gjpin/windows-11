@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     # Optional software groups to install (omitted groups are skipped; already-installed apps are not removed)
-    [ValidateSet('gaming', 'streaming', 'vr', 'all')]
+    [ValidateSet('gaming', 'vr', 'all')]
     [string[]]$Groups = @()
 )
 
@@ -13,7 +13,7 @@ if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
 }
 
 $selectedGroups = if ($Groups -contains 'all') {
-    @('gaming', 'streaming', 'vr')
+    @('gaming', 'vr')
 }
 else {
     @($Groups | Select-Object -Unique)

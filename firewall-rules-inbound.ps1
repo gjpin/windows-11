@@ -65,7 +65,7 @@ New-NetFirewallRule -DisplayName "Core Networking - DHCPv6" -Group "Core Network
     -Protocol UDP -LocalPort 546 -RemotePort 547 -Service dhcp `
     -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
 
-# mDNS on private networks only (Moonlight finds Sunshine automatically; adding the host by IP works without it)
+# mDNS on private networks only
 New-NetFirewallRule -DisplayName "Core Networking - mDNS (private networks)" -Group "Core Networking (repo)" `
     -Protocol UDP -LocalPort 5353 -RemoteAddress LocalSubnet -Service dnscache -Profile Private `
     -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
@@ -124,17 +124,6 @@ New-NetFirewallRule -DisplayName "Syncthing - TCP" -Group "User Applications" `
 New-NetFirewallRule -DisplayName "Syncthing - UDP" -Group "User Applications" `
     -Program "$UserProfile\apps\syncthing\syncthing.exe" `
     -Protocol UDP -LocalPort 22000, 21027 -Profile Private `
-    -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
-
-# Sunshine (includes TCP 47990 for Web UI on LAN/WireGuard Private networks and UDP 48010 for RTSP)
-New-NetFirewallRule -DisplayName "Sunshine - TCP" -Group "User Applications" `
-    -Program "C:\Program Files\Sunshine\sunshine.exe" `
-    -Protocol TCP -LocalPort 47984, 47989, 47990, 48010 -Profile Private `
-    -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
-
-New-NetFirewallRule -DisplayName "Sunshine - UDP" -Group "User Applications" `
-    -Program "C:\Program Files\Sunshine\sunshine.exe" `
-    -Protocol UDP -LocalPort 47998, 47999, 48000, 48002, 48010 -Profile Private `
     -Enabled True -Action Allow -Direction Inbound -PolicyStore "$env:COMPUTERNAME"
 
 # Oculus (Air Link / runtime uses dynamic LAN ports; scoped to Private networks)

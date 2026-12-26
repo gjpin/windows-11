@@ -9,7 +9,7 @@
 - Full-drive BitLocker encryption (XTS-AES 256-bit, `-BitLockerTpmPin` / `-TpmPin` for normal PCs or `-BitLockerTpmOnly` / `-TpmOnly` for HTPC)
 - Continuous enforcement: Group Policy refresh re-applies imported policies and GPO firewall rules, and a daily/startup `SYSTEM` task (`\windows-11\Enforce`) re-imports policies and firewall rules when files change and re-checks telemetry tasks and removed apps
 - Policy linting (`scripts\lint-policies.ps1`) and live drift verification (`C:\ProgramData\windows-11\scripts\verify.ps1`)
-- Automated setup for apps, Nerd Fonts, Oh My Posh, VS Code, optional app groups (`gaming`, `streaming`, `vr`), and optional WSL (Arch / Ubuntu)
+- Automated setup for apps, Nerd Fonts, Oh My Posh, VS Code, optional app groups (`gaming`, `vr`), and optional WSL (Arch / Ubuntu)
 
 ## How to:
 0. Prepare `autounattend.xml` using [unattend-generator](https://schneegans.de/windows/unattend-generator/): download `autounattend.xml` from this repository, load it into unattend-generator as a basis, adjust your settings, download the generated `autounattend.xml`, and place it in the root of your Windows installation USB drive (next to `setup.exe`)
@@ -23,25 +23,24 @@
    Invoke-WebRequest https://raw.githubusercontent.com/gjpin/windows-11/main/setup.ps1 -OutFile setup.ps1
 
    # Normal PC / laptop (TPM + PIN BitLocker) with all optional groups:
-   .\setup.ps1 -BitLockerTpmPin -Groups gaming, streaming, vr
+   .\setup.ps1 -BitLockerTpmPin -Groups gaming, vr
 
    # Gaming HTPC (TPM-only BitLocker, no pre-boot PIN) with all optional groups:
-   .\setup.ps1 -BitLockerTpmOnly -Groups gaming, streaming, vr
+   .\setup.ps1 -BitLockerTpmOnly -Groups gaming, vr
 
    # Omit -Groups to install core apps only (or use -Groups all as shorthand)
    ```
    - `setup.ps1` can run on its own: it downloads everything else from this repository's `main` branch (push any changes first, or run it from a local clone)
    - Optional `-Groups` values are opt-in and additive; omitting a group skips it without touching already-installed apps:
      - `gaming`: Steam, Epic Games Launcher, GOG Galaxy (`setup.ps1`) + Discord (`setup-user.ps1`)
-     - `streaming`: Sunshine and Sunshine configs (`setup.ps1`)
      - `vr`: Virtual Desktop Streamer, Meta Quest Link, SideQuest (`setup.ps1`) + BSManager (`setup-user.ps1`)
-     - `all`: installs all optional groups (`gaming`, `streaming`, `vr`)
+     - `all`: installs all optional groups (`gaming`, `vr`)
 4. Open a **standard (non-elevated) PowerShell** (not Run as Administrator), download `setup-user.ps1`, and run it (pass the same `-Groups` you used in Step 3):
    ```powershell
    Invoke-WebRequest https://raw.githubusercontent.com/gjpin/windows-11/main/setup-user.ps1 -OutFile setup-user.ps1
 
    # With all optional groups (omit -Groups for core user apps only, or use -Groups all):
-   .\setup-user.ps1 -Groups gaming, streaming, vr
+   .\setup-user.ps1 -Groups gaming, vr
    ```
    - Installs user-scoped apps (`Oh My Posh`, `Spotify`, `Windows HDR Calibration`, plus `Discord` with `gaming` and `BSManager` with `vr`), PowerShell profiles, VS Code settings/extensions, and per-user Explorer tweaks (`setup-user.ps1` refuses to run elevated; works from a local clone or standalone)
 5. Back up the BitLocker recovery keys (file on the desktop — print or store in KeePass/Bitwarden), then delete the file without using the Recycle Bin:
@@ -62,7 +61,7 @@
 
 ```powershell
 # 1. During initial setup (Step 3 & Step 5), use TPM-only BitLocker instead of TPM+PIN:
-.\setup.ps1 -BitLockerTpmOnly -Groups gaming, streaming, vr
+.\setup.ps1 -BitLockerTpmOnly -Groups gaming, vr
 # After C: finishes encrypting:
 C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1 -TpmOnly
 
@@ -92,7 +91,7 @@ powercfg /SETACTIVE SCHEME_CURRENT
 ```
 
 ## Custom resolutions (AMD Radeon)
-Create custom resolutions in Adrenalin (needed for Sunshine's built-in Display Device switching if a client resolution like `1280x800` or `2560x1440` isn't advertised by the TV's EDID):
+Create custom resolutions in Adrenalin:
 ```
 Settings -> Display -> Create new custom resolution
 1280x800 (60 Hz)

@@ -6,7 +6,7 @@ param(
     # Gaming HTPC: encrypt OS drive with TPM only (no pre-boot PIN)
     [switch]$BitLockerTpmOnly,
     # Optional software groups to install (omitted groups are skipped; already-installed apps are not removed)
-    [ValidateSet('gaming', 'streaming', 'vr', 'all')]
+    [ValidateSet('gaming', 'vr', 'all')]
     [string[]]$Groups = @()
 )
 
@@ -16,7 +16,7 @@ if ($BitLockerTpmPin -eq $BitLockerTpmOnly) {
     throw 'Specify exactly one of -BitLockerTpmPin (normal PC/laptop) or -BitLockerTpmOnly (gaming HTPC).'
 }
 $selectedGroups = if ($Groups -contains 'all') {
-    @('gaming', 'streaming', 'vr')
+    @('gaming', 'vr')
 }
 else {
     @($Groups | Select-Object -Unique)
@@ -298,30 +298,6 @@ Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All -NoRes
 
 # Enable Windows Hypervisor Platform
 Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -NoRestart
-
-################################################
-##### Streaming / Sunshine (optional: -Groups streaming)
-################################################
-
-if ($selectedGroups -contains 'streaming') {
-    # Install Sunshine
-    Invoke-WingetInstall -Id 'LizardByte.Sunshine'
-
-    # Import Sunshine configurations (local checkout first, fallback to GitHub main)
-    New-Item -Path "C:\Program Files\Sunshine\config" -ItemType Directory -Force | Out-Null
-
-    foreach ($sunshineFile in 'apps.json', 'sunshine.conf') {
-        $sunshineDest = "C:\Program Files\Sunshine\config\$sunshineFile"
-        if ($PSScriptRoot -and (Test-Path -LiteralPath "$PSScriptRoot\configs\sunshine\$sunshineFile")) {
-            Copy-Item -LiteralPath "$PSScriptRoot\configs\sunshine\$sunshineFile" -Destination $sunshineDest -Force
-        }
-        else {
-            Invoke-WebRequest `
-                -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/configs/sunshine/$sunshineFile" `
-                -OutFile $sunshineDest
-        }
-    }
-}
 
 ################################################
 ##### Apply local group policies
