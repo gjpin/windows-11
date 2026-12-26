@@ -22,26 +22,26 @@
    ```powershell
    Invoke-WebRequest https://raw.githubusercontent.com/gjpin/windows-11/main/setup.ps1 -OutFile setup.ps1
 
-   # Normal PC / laptop (TPM + PIN BitLocker):
-   .\setup.ps1 -BitLockerTpmPin
+   # Normal PC / laptop (TPM + PIN BitLocker) with all optional groups:
+   .\setup.ps1 -BitLockerTpmPin -Groups gaming, streaming, vr
 
-   # Gaming HTPC (TPM-only BitLocker, no pre-boot PIN) with optional groups:
-   .\setup.ps1 -BitLockerTpmOnly -Groups gaming, streaming
+   # Gaming HTPC (TPM-only BitLocker, no pre-boot PIN) with all optional groups:
+   .\setup.ps1 -BitLockerTpmOnly -Groups gaming, streaming, vr
 
-   # Include all optional groups (gaming, streaming, vr):
-   .\setup.ps1 -BitLockerTpmPin -Groups all
+   # Omit -Groups to install core apps only (or use -Groups all as shorthand)
    ```
    - `setup.ps1` can run on its own: it downloads everything else from this repository's `main` branch (push any changes first, or run it from a local clone)
-   - Optional `-Groups` values (`gaming`, `streaming`, `vr`, `all`) are opt-in and additive; omitting a group skips it without touching already-installed apps:
+   - Optional `-Groups` values are opt-in and additive; omitting a group skips it without touching already-installed apps:
      - `gaming`: Steam, Epic Games Launcher, GOG Galaxy (`setup.ps1`) + Discord (`setup-user.ps1`)
      - `streaming`: Sunshine and Sunshine configs (`setup.ps1`)
      - `vr`: Virtual Desktop Streamer, Meta Quest Link, SideQuest (`setup.ps1`) + BSManager (`setup-user.ps1`)
-4. Open a **standard (non-elevated) PowerShell** (not Run as Administrator), download `setup-user.ps1`, and run it (pass the same `-Groups` if you want the user-scoped apps for those groups):
+     - `all`: installs all optional groups (`gaming`, `streaming`, `vr`)
+4. Open a **standard (non-elevated) PowerShell** (not Run as Administrator), download `setup-user.ps1`, and run it (pass the same `-Groups` you used in Step 3):
    ```powershell
    Invoke-WebRequest https://raw.githubusercontent.com/gjpin/windows-11/main/setup-user.ps1 -OutFile setup-user.ps1
-   .\setup-user.ps1
-   # Or with optional groups:
-   .\setup-user.ps1 -Groups gaming, vr
+
+   # With all optional groups (omit -Groups for core user apps only, or use -Groups all):
+   .\setup-user.ps1 -Groups gaming, streaming, vr
    ```
    - Installs user-scoped apps (`Oh My Posh`, `Spotify`, `Windows HDR Calibration`, plus `Discord` with `gaming` and `BSManager` with `vr`), PowerShell profiles, VS Code settings/extensions, and per-user Explorer tweaks (`setup-user.ps1` refuses to run elevated; works from a local clone or standalone)
 5. Back up the BitLocker recovery keys (file on the desktop — print or store in KeePass/Bitwarden), then delete the file without using the Recycle Bin:
@@ -62,7 +62,7 @@
 
 ```powershell
 # 1. During initial setup (Step 3 & Step 5), use TPM-only BitLocker instead of TPM+PIN:
-.\setup.ps1 -BitLockerTpmOnly -Groups gaming, streaming
+.\setup.ps1 -BitLockerTpmOnly -Groups gaming, streaming, vr
 # After C: finishes encrypting:
 C:\ProgramData\windows-11\scripts\enable-bitlocker.ps1 -TpmOnly
 

@@ -1,5 +1,9 @@
 [CmdletBinding()]
-param()
+param(
+    # Optional software groups to install (omitted groups are skipped; already-installed apps are not removed)
+    [ValidateSet('gaming', 'streaming', 'vr', 'all')]
+    [string[]]$Groups = @()
+)
 
 $ErrorActionPreference = 'Stop'
 
@@ -8,6 +12,12 @@ if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
     throw 'Run setup-user.ps1 in a standard (non-elevated) PowerShell window, not as Administrator.'
 }
 
+$selectedGroups = if ($Groups -contains 'all') {
+    @('gaming', 'streaming', 'vr')
+}
+else {
+    @($Groups | Select-Object -Unique)
+}
 $script:SetupFailures = New-Object System.Collections.Generic.List[string]
 
 function Invoke-WingetInstall {
@@ -84,12 +94,20 @@ foreach ($profilePath in $profilePaths) {
 ################################################
 
 # These packages install per-user (Spotify.Spotify explicitly sets ElevationRequirement: elevationProhibited)
-Invoke-WingetInstall -Id 'Discord.Discord'
 Invoke-WingetInstall -Id 'Spotify.Spotify'
-Invoke-WingetInstall -Id 'Zagrios.BSManager'
 
 # Install Windows HDR Calibration (Microsoft Store)
 Invoke-WingetInstall -Id '9N7F2SM5D1LR' -Source 'msstore'
+
+# Gaming (optional: -Groups gaming)
+if ($selectedGroups -contains 'gaming') {
+    Invoke-WingetInstall -Id 'Discord.Discord'
+}
+
+# VR (optional: -Groups vr)
+if ($selectedGroups -contains 'vr') {
+    Invoke-WingetInstall -Id 'Zagrios.BSManager'
+}
 
 ################################################
 ##### VS Code
