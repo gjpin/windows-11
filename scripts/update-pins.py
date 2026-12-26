@@ -14,7 +14,6 @@ import urllib.request
 from pathlib import Path
 
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
-COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -84,34 +83,6 @@ def update_nerd_fonts(setup_text: str) -> tuple[str, str | None]:
     )
     if tag != old_tag or sha256 != old_sha.lower():
         return setup_text, f"- **Nerd Fonts (`CascadiaMono.zip`)**: `{old_tag}` → `{tag}` (`setup.ps1`)"
-    return setup_text, None
-
-
-def update_windows_display_manager(setup_text: str) -> tuple[str, str | None]:
-    commit_data = fetch_json("https://api.github.com/repos/gjpin/WindowsDisplayManager/commits/main")
-    commit = commit_data["sha"].lower()
-    if not COMMIT_RE.match(commit):
-        raise RuntimeError(f"Invalid commit SHA for WindowsDisplayManager: {commit!r}")
-    archive_url = f"https://github.com/gjpin/WindowsDisplayManager/archive/{commit}.zip"
-    sha256 = validate_sha256(hashlib.sha256(fetch_bytes(archive_url)).hexdigest(), "WindowsDisplayManager")
-
-    setup_text, old_commit = replace_once(
-        setup_text,
-        r"(\$wdmCommit = ')([0-9a-fA-F]{40})(')",
-        commit,
-        "setup.ps1 $wdmCommit",
-    )
-    setup_text, old_sha = replace_once(
-        setup_text,
-        r"(\$wdmSha256 = ')([0-9a-fA-F]{64})(')",
-        sha256,
-        "setup.ps1 $wdmSha256",
-    )
-    if commit != old_commit.lower() or sha256 != old_sha.lower():
-        return (
-            setup_text,
-            f"- **WindowsDisplayManager**: `{old_commit[:12]}` → `{commit[:12]}` (`setup.ps1`)",
-        )
     return setup_text, None
 
 
@@ -209,9 +180,6 @@ def main() -> int:
     notes: list[str] = []
 
     setup_new, note = update_nerd_fonts(setup_orig)
-    if note:
-        notes.append(note)
-    setup_new, note = update_windows_display_manager(setup_new)
     if note:
         notes.append(note)
 

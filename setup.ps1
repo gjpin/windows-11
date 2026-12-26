@@ -4,13 +4,22 @@ param(
     # Normal PC / laptop: encrypt OS drive with TPM + pre-boot PIN
     [switch]$BitLockerTpmPin,
     # Gaming HTPC: encrypt OS drive with TPM only (no pre-boot PIN)
-    [switch]$BitLockerTpmOnly
+    [switch]$BitLockerTpmOnly,
+    # Optional software groups to install (omitted groups are skipped; already-installed apps are not removed)
+    [ValidateSet('gaming', 'streaming', 'vr', 'all')]
+    [string[]]$Groups = @()
 )
 
 $ErrorActionPreference = 'Stop'
 
 if ($BitLockerTpmPin -eq $BitLockerTpmOnly) {
     throw 'Specify exactly one of -BitLockerTpmPin (normal PC/laptop) or -BitLockerTpmOnly (gaming HTPC).'
+}
+$selectedGroups = if ($Groups -contains 'all') {
+    @('gaming', 'streaming', 'vr')
+}
+else {
+    @($Groups | Select-Object -Unique)
 }
 $script:SetupFailures = New-Object System.Collections.Generic.List[string]
 
@@ -219,8 +228,8 @@ Remove-Item -LiteralPath "$env:USERPROFILE\OneDrive" -Recurse -Force -ErrorActio
 ##### Install applications
 ################################################
 
-# User-scoped apps (Spotify, Discord, BSManager, Windows HDR Calibration) are installed by
-# setup-user.ps1 in a standard (non-elevated) PowerShell window.
+# User-scoped apps (Spotify, Windows HDR Calibration, plus optional Discord and BSManager) are
+# installed by setup-user.ps1 in a standard (non-elevated) PowerShell window.
 Invoke-WingetInstall -Id 'Microsoft.PowerShell'
 Invoke-WingetInstall -Id 'Microsoft.VCRedist.2013.x64'
 Invoke-WingetInstall -Id 'Microsoft.VCRedist.2015+.x64'
@@ -239,16 +248,20 @@ if ($machinePath -notlike "*C:\Program Files\Git\bin*") {
     Set-ItemProperty -Path $environmentKey -Name "Path" -Type ExpandString -Value ($machinePath.TrimEnd(';') + ";C:\Program Files\Git\bin")
 }
 
-# Gaming
-Invoke-WingetInstall -Id 'Valve.Steam'
-Invoke-WingetInstall -Id 'EpicGames.EpicGamesLauncher'
-Invoke-WingetInstall -Id 'GOG.Galaxy'
+# Gaming (optional: -Groups gaming)
+if ($selectedGroups -contains 'gaming') {
+    Invoke-WingetInstall -Id 'Valve.Steam'
+    Invoke-WingetInstall -Id 'EpicGames.EpicGamesLauncher'
+    Invoke-WingetInstall -Id 'GOG.Galaxy'
+}
 
-# VR
-Invoke-WingetInstall -Id 'VirtualDesktop.Streamer'
-Invoke-WingetInstall -Id 'Meta.Oculus'
-Invoke-WingetInstall -Id 'SideQuestVR.SideQuest' -Scope 'machine'
-# Download ADB drivers: https://developer.oculus.com/downloads/package/oculus-adb-drivers/
+# VR (optional: -Groups vr)
+if ($selectedGroups -contains 'vr') {
+    Invoke-WingetInstall -Id 'VirtualDesktop.Streamer'
+    Invoke-WingetInstall -Id 'Meta.Oculus'
+    Invoke-WingetInstall -Id 'SideQuestVR.SideQuest' -Scope 'machine'
+    # Download ADB drivers: https://developer.oculus.com/downloads/package/oculus-adb-drivers/
+}
 
 ################################################
 ##### VSCode
@@ -287,41 +300,26 @@ Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All -NoRes
 Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -NoRestart
 
 ################################################
-##### Sunshine
+##### Streaming / Sunshine (optional: -Groups streaming)
 ################################################
 
-# Download and install pinned WindowsDisplayManager powershell module (SHA-256 verified)
-# GitHub archive wraps files in a top-level WindowsDisplayManager-<sha>\ folder, so flatten it
-# into the module directory for PowerShell auto-discovery (Import-Module WindowsDisplayManager)
-$wdmCommit = 'ca9ba7b85f80ab1175860c401729fd7767d9e1ae'
-$wdmSha256 = 'b13ac75f461d9094d449015bd7c950b2b28df59c63545c97e1394cf3d852179c'
-$wdmZip = "$env:TEMP\WindowsDisplayManager.zip"
-$wdmExtract = "$env:TEMP\WindowsDisplayManager-extract"
-$wdmModuleDir = "C:\Program Files\WindowsPowerShell\Modules\WindowsDisplayManager"
-Invoke-WebRequest -Uri "https://github.com/gjpin/WindowsDisplayManager/archive/$wdmCommit.zip" -OutFile $wdmZip
-Assert-FileSha256 -Path $wdmZip -ExpectedSha256 $wdmSha256
-Remove-Item -LiteralPath $wdmExtract -Recurse -Force -ErrorAction SilentlyContinue
-Expand-Archive -LiteralPath $wdmZip -DestinationPath $wdmExtract -Force
-$wdmInner = Get-ChildItem -LiteralPath $wdmExtract -Directory | Select-Object -First 1
-New-Item -Path $wdmModuleDir -ItemType Directory -Force | Out-Null
-Copy-Item -Path "$($wdmInner.FullName)\*" -Destination $wdmModuleDir -Recurse -Force
-Remove-Item -LiteralPath $wdmZip, $wdmExtract -Recurse -Force -ErrorAction SilentlyContinue
+if ($selectedGroups -contains 'streaming') {
+    # Install Sunshine
+    Invoke-WingetInstall -Id 'LizardByte.Sunshine'
 
-# Install Sunshine
-Invoke-WingetInstall -Id 'LizardByte.Sunshine'
+    # Import Sunshine configurations (local checkout first, fallback to GitHub main)
+    New-Item -Path "C:\Program Files\Sunshine\config" -ItemType Directory -Force | Out-Null
 
-# Import Sunshine configurations (local checkout first, fallback to GitHub main)
-New-Item -Path "C:\Program Files\Sunshine\config" -ItemType Directory -Force | Out-Null
-
-foreach ($sunshineFile in 'apps.json', 'sunshine.conf') {
-    $sunshineDest = "C:\Program Files\Sunshine\config\$sunshineFile"
-    if ($PSScriptRoot -and (Test-Path -LiteralPath "$PSScriptRoot\configs\sunshine\$sunshineFile")) {
-        Copy-Item -LiteralPath "$PSScriptRoot\configs\sunshine\$sunshineFile" -Destination $sunshineDest -Force
-    }
-    else {
-        Invoke-WebRequest `
-            -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/configs/sunshine/$sunshineFile" `
-            -OutFile $sunshineDest
+    foreach ($sunshineFile in 'apps.json', 'sunshine.conf') {
+        $sunshineDest = "C:\Program Files\Sunshine\config\$sunshineFile"
+        if ($PSScriptRoot -and (Test-Path -LiteralPath "$PSScriptRoot\configs\sunshine\$sunshineFile")) {
+            Copy-Item -LiteralPath "$PSScriptRoot\configs\sunshine\$sunshineFile" -Destination $sunshineDest -Force
+        }
+        else {
+            Invoke-WebRequest `
+                -Uri "https://raw.githubusercontent.com/gjpin/windows-11/main/configs/sunshine/$sunshineFile" `
+                -OutFile $sunshineDest
+        }
     }
 }
 

@@ -4,76 +4,8 @@
     },
     "apps": [
         {
-            "name": "Desktop 800p",
-            "output": "",
-            "cmd": "",
-            "exclude-global-prep-cmd": "false",
-            "elevated": "false",
-            "auto-detach": "true",
-            "wait-all": "true",
-            "exit-timeout": "5",
-            "prep-cmd": [
-                {
-                    "do": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& { Import-Module WindowsDisplayManager; $p = WindowsDisplayManager\\GetPrimaryDisplay; $ok = $p.SetResolution(1280,800,60) -and $p.DisableHdr(); if ($ok) { exit 0 } else { exit 1 } }\"",
-                    "undo": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& { Import-Module WindowsDisplayManager; $p = WindowsDisplayManager\\GetPrimaryDisplay; $ok = $p.SetResolution(3840,2160,120) -and $p.EnableHdr(); if ($ok) { exit 0 } else { exit 1 } }\"",
-                    "elevated": "false"
-                }
-            ],
-            "image-path": ""
-        },
-        {
-            "name": "Desktop 1080p",
-            "output": "",
-            "cmd": "",
-            "exclude-global-prep-cmd": "false",
-            "elevated": "false",
-            "auto-detach": "true",
-            "wait-all": "true",
-            "exit-timeout": "5",
-            "prep-cmd": [
-                {
-                    "do": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& { Import-Module WindowsDisplayManager; $p = WindowsDisplayManager\\GetPrimaryDisplay; $ok = $p.SetResolution(1920,1080,60) -and $p.DisableHdr(); if ($ok) { exit 0 } else { exit 1 } }\"",
-                    "undo": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& { Import-Module WindowsDisplayManager; $p = WindowsDisplayManager\\GetPrimaryDisplay; $ok = $p.SetResolution(3840,2160,120) -and $p.EnableHdr(); if ($ok) { exit 0 } else { exit 1 } }\"",
-                    "elevated": "false"
-                }
-            ],
-            "image-path": ""
-        },
-        {
-            "name": "Desktop 1440p",
-            "output": "",
-            "cmd": "",
-            "exclude-global-prep-cmd": "false",
-            "elevated": "false",
-            "auto-detach": "true",
-            "wait-all": "true",
-            "exit-timeout": "5",
-            "prep-cmd": [
-                {
-                    "do": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& { Import-Module WindowsDisplayManager; $p = WindowsDisplayManager\\GetPrimaryDisplay; $ok = $p.SetResolution(2560,1440,60) -and $p.DisableHdr(); if ($ok) { exit 0 } else { exit 1 } }\"",
-                    "undo": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& { Import-Module WindowsDisplayManager; $p = WindowsDisplayManager\\GetPrimaryDisplay; $ok = $p.SetResolution(3840,2160,120) -and $p.EnableHdr(); if ($ok) { exit 0 } else { exit 1 } }\"",
-                    "elevated": "false"
-                }
-            ],
-            "image-path": ""
-        },
-        {
-            "name": "Desktop 2160p",
-            "output": "",
-            "cmd": "",
-            "exclude-global-prep-cmd": "false",
-            "elevated": "false",
-            "auto-detach": "true",
-            "wait-all": "true",
-            "exit-timeout": "5",
-            "prep-cmd": [
-                {
-                    "do": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& { Import-Module WindowsDisplayManager; $p = WindowsDisplayManager\\GetPrimaryDisplay; $ok = $p.SetResolution(3840,2160,60) -and $p.DisableHdr(); if ($ok) { exit 0 } else { exit 1 } }\"",
-                    "undo": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& { Import-Module WindowsDisplayManager; $p = WindowsDisplayManager\\GetPrimaryDisplay; $ok = $p.SetResolution(3840,2160,120) -and $p.EnableHdr(); if ($ok) { exit 0 } else { exit 1 } }\"",
-                    "elevated": "false"
-                }
-            ],
-            "image-path": ""
+            "name": "Desktop",
+            "image-path": "desktop.png"
         }
     ]
 }
