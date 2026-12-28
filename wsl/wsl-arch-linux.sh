@@ -173,15 +173,15 @@ EOF
 chown -R wsl:wsl /home/wsl
 
 # Install pinned oh-my-posh release and theme with SHA-256 verification
-omp_version="v33.4.4"
+omp_version="v33.6.1"
 case "$(uname -m)" in
     x86_64)
         omp_asset="posh-linux-amd64"
-        omp_sha256="4c544aec9691b41a8bb20af4534edcf696225a11322a58c28fac088b204608c1"
+        omp_sha256="a6676a888f5708b22b80b85eababe671ab069072a91fae6e237fdfc1479675f8"
         ;;
     aarch64)
         omp_asset="posh-linux-arm64"
-        omp_sha256="40a38ddb1da082d73d69d79f0f863071db8a15fe8a9925f8e0bac20ec961c4a1"
+        omp_sha256="72e55dd09bb38325e2ca1cd7e36c72705737e1113e617bd0a766be1fc2f5a12d"
         ;;
     *)
         echo "Unsupported architecture for oh-my-posh: $(uname -m)" >&2
